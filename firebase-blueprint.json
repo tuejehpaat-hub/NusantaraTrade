@@ -1,0 +1,437 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile with B2B role, company name, and bounded favorite commodity IDs.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "description": "Verified email address of the user (PII, owner-only read)."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name shown in consoles."
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Registered company or organization name."
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "Pembeli Internasional (Buyer)",
+            "Pemasok / Produsen Nasional",
+            "Auditor / Regulator"
+          ],
+          "description": "Immutable B2B portal role chosen during registration."
+        },
+        "favoriteIds": {
+          "type": "array",
+          "description": "Bounded list (max 50) of saved commodity IDs."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "companyName",
+        "role",
+        "favoriteIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Commodity": {
+      "title": "Commodity",
+      "description": "Verified Indonesian export commodity listing with live warehouse supplier slots.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Rempah", "Produk Kelapa", "Hasil Bumi"]
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "imageAlt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "hsCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "grade": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "packaging": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "loadingPort": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "leadTimeDays": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "coaValidUntil": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "moisture": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "certs": {
+          "type": "array",
+          "description": "Bounded certification tags (max 10)."
+        },
+        "priceFobPerTon": {
+          "type": "number",
+          "description": "Lowest FOB USD price per metric ton (> 0, <= 250000)."
+        },
+        "moq": {
+          "type": "number",
+          "description": "Minimum order quantity in tons."
+        },
+        "trustScore": {
+          "type": "number",
+          "description": "Aggregate KYB trust score (0-100)."
+        },
+        "tier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "suppliers": {
+          "type": "array",
+          "description": "Bounded verified warehouse slots (max 20)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "imageUrl",
+        "imageAlt",
+        "hsCode",
+        "grade",
+        "packaging",
+        "loadingPort",
+        "leadTimeDays",
+        "coaValidUntil",
+        "moisture",
+        "certs",
+        "priceFobPerTon",
+        "moq",
+        "trustScore",
+        "tier",
+        "suppliers",
+        "updatedAt"
+      ]
+    },
+    "ExportContract": {
+      "title": "ExportContract",
+      "description": "Locked RFQ allocation and escrow fulfillment contract owned by a buyer.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contractCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "commodityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "commodityName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "requestedVolume": {
+          "type": "number"
+        },
+        "allocatedVolume": {
+          "type": "number"
+        },
+        "remainingVolume": {
+          "type": "number"
+        },
+        "weightedAvgFobPerTon": {
+          "type": "number"
+        },
+        "totalUsd": {
+          "type": "number"
+        },
+        "timeline": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "port": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "isSplitOrder": {
+          "type": "boolean"
+        },
+        "allocations": {
+          "type": "array",
+          "description": "Bounded supplier allocation lines (max 20)."
+        },
+        "stage": {
+          "type": "string",
+          "enum": ["draft", "escrow", "inspection", "shipping", "completed"]
+        },
+        "isSample": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "contractCode",
+        "ownerUid",
+        "buyerEmail",
+        "commodityId",
+        "commodityName",
+        "requestedVolume",
+        "allocatedVolume",
+        "remainingVolume",
+        "weightedAvgFobPerTon",
+        "totalUsd",
+        "timeline",
+        "port",
+        "isSplitOrder",
+        "allocations",
+        "stage",
+        "isSample",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PartnerProfile": {
+      "title": "PartnerProfile",
+      "description": "Confidential partner entity metadata and escrow settlement bank account.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "nib": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 40
+        },
+        "mainPort": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "region": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "bankName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "escrowAccountNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 60
+        },
+        "accountHolder": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "companyName",
+        "nib",
+        "mainPort",
+        "region",
+        "bankName",
+        "escrowAccountNumber",
+        "accountHolder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KybDocument": {
+      "title": "KybDocument",
+      "description": "KYB compliance document record stored under a partner profile.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Legalitas", "Laboratorium", "Ekspor"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["verified", "pending", "needs_update"]
+        },
+        "expiryLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "name",
+        "category",
+        "status",
+        "expiryLabel",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated user profile, B2B role, and saved commodity favorites."
+    },
+    "/commodities/{commodityId}": {
+      "schema": { "$ref": "#/entities/Commodity" },
+      "description": "Publicly readable catalog of verified Indonesian export commodities and live warehouse slots."
+    },
+    "/contracts/{contractId}": {
+      "schema": { "$ref": "#/entities/ExportContract" },
+      "description": "Buyer-owned locked RFQ allocations and fulfillment contracts."
+    },
+    "/partnerProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PartnerProfile" },
+      "description": "Confidential partner entity profile and escrow settlement account metadata."
+    },
+    "/partnerProfiles/{userId}/kybDocs/{docId}": {
+      "schema": { "$ref": "#/entities/KybDocument" },
+      "description": "KYB compliance documents subcollection linked to a partner profile."
+    }
+  }
+}

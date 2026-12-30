@@ -1,0 +1,424 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Primitives ----------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function hasUserDoc() {
+      return exists(userDocPath(request.auth.uid));
+    }
+
+    function getUserRole() {
+      return get(userDocPath(request.auth.uid)).data.role;
+    }
+
+    function isPartnerOrAuditor() {
+      return isVerifiedUser() && hasUserDoc() && (
+        getUserRole() == 'Pemasok / Produsen Nasional' ||
+        getUserRole() == 'Auditor / Regulator'
+      );
+    }
+
+    function isAuditorUser() {
+      return isVerifiedUser() && hasUserDoc() && getUserRole() == 'Auditor / Regulator';
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidEmail(val) {
+      return isValidString(val, 5, 160) && val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidRole(val) {
+      return val in [
+        'Pembeli Internasional (Buyer)',
+        'Pemasok / Produsen Nasional',
+        'Auditor / Regulator'
+      ];
+    }
+
+    function isValidCategory(val) {
+      return val in ['Rempah', 'Produk Kelapa', 'Hasil Bumi'];
+    }
+
+    function isValidContractStage(val) {
+      return val in ['draft', 'escrow', 'inspection', 'shipping', 'completed'];
+    }
+
+    function isNextContractStage(prev, next) {
+      return (prev == 'draft' && next == 'escrow') ||
+        (prev == 'escrow' && next == 'inspection') ||
+        (prev == 'inspection' && next == 'shipping') ||
+        (prev == 'shipping' && next == 'completed');
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'companyName', 'role',
+          'favoriteIds', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'companyName', 'role',
+          'favoriteIds', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        isValidEmail(data.email) &&
+        isValidString(data.displayName, 1, 120) &&
+        isValidString(data.companyName, 2, 140) &&
+        isValidRole(data.role) &&
+        data.favoriteIds is list &&
+        data.favoriteIds.size() <= 50 &&
+        (data.favoriteIds.size() == 0 || (data.favoriteIds[0] is string && data.favoriteIds[0].size() <= 128)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCommodity(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'category', 'imageUrl', 'imageAlt', 'hsCode', 'grade',
+          'packaging', 'loadingPort', 'leadTimeDays', 'coaValidUntil', 'moisture',
+          'certs', 'priceFobPerTon', 'moq', 'trustScore', 'tier', 'suppliers', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'category', 'imageUrl', 'imageAlt', 'hsCode', 'grade',
+          'packaging', 'loadingPort', 'leadTimeDays', 'coaValidUntil', 'moisture',
+          'certs', 'priceFobPerTon', 'moq', 'trustScore', 'tier', 'suppliers', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidString(data.name, 2, 120) &&
+        isValidCategory(data.category) &&
+        isValidString(data.imageUrl, 1, 300) &&
+        isValidString(data.imageAlt, 1, 200) &&
+        isValidString(data.hsCode, 4, 20) &&
+        isValidString(data.grade, 1, 100) &&
+        isValidString(data.packaging, 1, 120) &&
+        isValidString(data.loadingPort, 1, 140) &&
+        isValidString(data.leadTimeDays, 1, 60) &&
+        isValidString(data.coaValidUntil, 1, 60) &&
+        isValidString(data.moisture, 1, 40) &&
+        data.certs is list &&
+        data.certs.size() <= 10 &&
+        (data.certs.size() == 0 || (data.certs[0] is string && data.certs[0].size() <= 60)) &&
+        data.priceFobPerTon is number &&
+        data.priceFobPerTon > 0 &&
+        data.priceFobPerTon <= 250000 &&
+        data.moq is number &&
+        data.moq > 0 &&
+        data.moq <= 5000 &&
+        data.trustScore is number &&
+        data.trustScore >= 0 &&
+        data.trustScore <= 100 &&
+        isValidString(data.tier, 1, 30) &&
+        data.suppliers is list &&
+        data.suppliers.size() <= 20 &&
+        (data.suppliers.size() == 0 || data.suppliers[0] is map) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidContract(data) {
+      return data.keys().hasAll([
+          'id', 'contractCode', 'ownerUid', 'buyerEmail', 'commodityId',
+          'commodityName', 'requestedVolume', 'allocatedVolume', 'remainingVolume',
+          'weightedAvgFobPerTon', 'totalUsd', 'timeline', 'port', 'isSplitOrder',
+          'allocations', 'stage', 'isSample', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'contractCode', 'ownerUid', 'buyerEmail', 'commodityId',
+          'commodityName', 'requestedVolume', 'allocatedVolume', 'remainingVolume',
+          'weightedAvgFobPerTon', 'totalUsd', 'timeline', 'port', 'isSplitOrder',
+          'allocations', 'stage', 'isSample', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.contractCode) &&
+        data.contractCode.size() <= 40 &&
+        isValidId(data.ownerUid) &&
+        isValidEmail(data.buyerEmail) &&
+        isValidId(data.commodityId) &&
+        isValidString(data.commodityName, 2, 120) &&
+        data.requestedVolume is number &&
+        data.requestedVolume > 0 &&
+        data.requestedVolume <= 50000 &&
+        data.allocatedVolume is number &&
+        data.allocatedVolume > 0 &&
+        data.allocatedVolume <= 50000 &&
+        data.remainingVolume is number &&
+        data.remainingVolume >= 0 &&
+        data.remainingVolume <= 50000 &&
+        data.weightedAvgFobPerTon is number &&
+        data.weightedAvgFobPerTon > 0 &&
+        data.weightedAvgFobPerTon <= 250000 &&
+        data.totalUsd is number &&
+        data.totalUsd > 0 &&
+        data.totalUsd <= 500000000 &&
+        isValidString(data.timeline, 2, 40) &&
+        isValidString(data.port, 1, 120) &&
+        data.isSplitOrder is bool &&
+        data.allocations is list &&
+        data.allocations.size() >= 1 &&
+        data.allocations.size() <= 20 &&
+        data.allocations[0] is map &&
+        isValidContractStage(data.stage) &&
+        data.isSample is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPartnerProfile(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'companyName', 'nib', 'mainPort', 'region',
+          'bankName', 'escrowAccountNumber', 'accountHolder', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'companyName', 'nib', 'mainPort', 'region',
+          'bankName', 'escrowAccountNumber', 'accountHolder', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerUid) &&
+        isValidString(data.companyName, 3, 140) &&
+        isValidString(data.nib, 8, 40) &&
+        isValidString(data.mainPort, 3, 120) &&
+        isValidString(data.region, 3, 80) &&
+        isValidString(data.bankName, 3, 120) &&
+        isValidString(data.escrowAccountNumber, 6, 60) &&
+        isValidString(data.accountHolder, 2, 140) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidKybDoc(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'name', 'category', 'status', 'expiryLabel', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'name', 'category', 'status', 'expiryLabel', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerUid) &&
+        isValidString(data.name, 2, 140) &&
+        data.category in ['Legalitas', 'Laboratorium', 'Ekspor'] &&
+        data.status in ['verified', 'pending', 'needs_update'] &&
+        isValidString(data.expiryLabel, 1, 120) &&
+        data.updatedAt is timestamp;
+    }
+
+    // ---------- /users/{userId} ----------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'companyName', 'favoriteIds', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // ---------- /commodities/{commodityId} ----------
+    match /commodities/{commodityId} {
+      allow get: if isValidId(commodityId);
+      allow list: if true;
+
+      allow create: if isValidId(commodityId) &&
+        isVerifiedUser() &&
+        isValidCommodity(incoming()) &&
+        incoming().id == commodityId &&
+        incoming().updatedAt == request.time &&
+        isPartnerOrAuditor();
+
+      allow update: if isValidId(commodityId) &&
+        isVerifiedUser() &&
+        isValidCommodity(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time && (
+          // Tier 1: Verified Partner or Auditor updates warehouse slots & lowest FOB price
+          (
+            isPartnerOrAuditor() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'suppliers', 'priceFobPerTon', 'updatedAt'
+            ])
+          ) ||
+          // Tier 2: Buyer atomic stock allocation lock (priceFobPerTon locked immutable)
+          (
+            incoming().priceFobPerTon == existing().priceFobPerTon &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'suppliers', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // ---------- /contracts/{contractId} ----------
+    match /contracts/{contractId} {
+      allow get: if isValidId(contractId) &&
+        isVerifiedUser() && (
+          existing().ownerUid == request.auth.uid ||
+          isPartnerOrAuditor()
+        );
+
+      allow list: if isVerifiedUser() && (
+        resource.data.ownerUid == request.auth.uid ||
+        isPartnerOrAuditor()
+      );
+
+      allow create: if isValidId(contractId) &&
+        isVerifiedUser() &&
+        isValidContract(incoming()) &&
+        incoming().id == contractId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().buyerEmail == request.auth.token.email &&
+        incoming().stage == 'draft' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/commodities/$(incoming().commodityId));
+
+      allow update: if isValidId(contractId) &&
+        isVerifiedUser() &&
+        isValidContract(incoming()) &&
+        existing().stage != 'completed' &&
+        incoming().id == existing().id &&
+        incoming().contractCode == existing().contractCode &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().buyerEmail == existing().buyerEmail &&
+        incoming().commodityId == existing().commodityId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isNextContractStage(existing().stage, incoming().stage) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'updatedAt']) && (
+          existing().ownerUid == request.auth.uid ||
+          isPartnerOrAuditor()
+        );
+
+      allow delete: if isValidId(contractId) &&
+        isVerifiedUser() &&
+        existing().ownerUid == request.auth.uid &&
+        existing().stage == 'draft';
+    }
+
+    // ---------- /partnerProfiles/{userId} ----------
+    match /partnerProfiles/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidPartnerProfile(incoming()) &&
+        incoming().ownerUid == userId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isPartnerOrAuditor();
+
+      allow update: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidPartnerProfile(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'companyName', 'nib', 'mainPort', 'region',
+          'bankName', 'escrowAccountNumber', 'accountHolder', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // ---------- /partnerProfiles/{userId}/kybDocs/{docId} ----------
+      match /kybDocs/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) &&
+          (isOwner(userId) || isAuditorUser()) &&
+          exists(/databases/$(database)/documents/partnerProfiles/$(userId));
+
+        allow list: if isValidId(userId) &&
+          (isOwner(userId) || isAuditorUser()) &&
+          exists(/databases/$(database)/documents/partnerProfiles/$(userId));
+
+        allow create: if isValidId(userId) && isValidId(docId) &&
+          isOwner(userId) &&
+          isValidKybDoc(incoming()) &&
+          incoming().id == docId &&
+          incoming().ownerUid == userId &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/partnerProfiles/$(userId));
+
+        allow update: if isValidId(userId) && isValidId(docId) &&
+          isVerifiedUser() &&
+          isValidKybDoc(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/partnerProfiles/$(userId)) && (
+            // Tier 1: Owner re-uploads document -> status must return to pending
+            (
+              isOwner(userId) &&
+              incoming().status == 'pending' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'expiryLabel', 'updatedAt'
+              ])
+            ) ||
+            // Tier 2: Auditor verifies document -> status verified
+            (
+              isAuditorUser() &&
+              incoming().status == 'verified' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'expiryLabel', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if false;
+      }
+    }
+  }
+}

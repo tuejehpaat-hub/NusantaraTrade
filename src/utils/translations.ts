@@ -208,6 +208,10 @@ export interface TranslationTree {
     submitPartnerSignup: string;
     demoBuyerBtn: string;
     demoPartnerBtn: string;
+    googleBtn: string;
+    googleLoading: string;
+    orDivider: string;
+    googleFailed: string;
     switchToPartnerPrompt: string;
     switchToPartnerBtn: string;
     switchToBuyerPrompt: string;
@@ -831,6 +835,10 @@ const id: TranslationTree = {
     submitPartnerSignup: 'Daftar Akun Mitra',
     demoBuyerBtn: 'Isi Cepat Akun Demo Pembeli',
     demoPartnerBtn: 'Isi Cepat Akun Demo Pemasok',
+    googleBtn: 'Lanjutkan dengan Google',
+    googleLoading: 'Menghubungkan ke Google...',
+    orDivider: 'atau masuk mode demo lokal',
+    googleFailed: 'Gagal masuk dengan Google. Silakan coba kembali.',
     switchToPartnerPrompt: 'Anda pemasok atau auditor?',
     switchToPartnerBtn: 'Masuk sebagai Mitra',
     switchToBuyerPrompt: 'Ingin membeli komoditas?',
@@ -1467,6 +1475,10 @@ const en: TranslationTree = {
     submitPartnerSignup: 'Create Partner Account',
     demoBuyerBtn: 'Quick Fill Demo Buyer Account',
     demoPartnerBtn: 'Quick Fill Demo Supplier Account',
+    googleBtn: 'Continue with Google',
+    googleLoading: 'Connecting to Google...',
+    orDivider: 'or use local demo mode',
+    googleFailed: 'Google sign-in failed. Please try again.',
     switchToPartnerPrompt: 'Are you a supplier or auditor?',
     switchToPartnerBtn: 'Sign in as Partner',
     switchToBuyerPrompt: 'Looking to buy commodities?',
@@ -2077,6 +2089,10 @@ const zh: TranslationTree = {
     submitPartnerSignup: '注册供应商账户',
     demoBuyerBtn: '一键填充演示采购商账号',
     demoPartnerBtn: '一键填充演示供应商账号',
+    googleBtn: '使用 Google 账号继续',
+    googleLoading: '正在连接 Google...',
+    orDivider: '或使用本地演示模式',
+    googleFailed: 'Google 登录失败，请重试。',
     switchToPartnerPrompt: '您是供应商或审核员？',
     switchToPartnerBtn: '切换至供应商登录',
     switchToBuyerPrompt: '需要采购出口商品？',

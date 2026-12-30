@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
   INITIAL_COMMODITIES,
   type Commodity,
@@ -58,6 +59,25 @@ import { Toast } from './components/Toast';
 import { BuyerConsole } from './components/buyer/BuyerConsole';
 import type { BuyerTab } from './components/buyer/BuyerOverviewView';
 import { PartnerConsole } from './components/partner/PartnerConsole';
+import { auth, googleProvider } from './lib/firebase';
+import { isQuotaExceededError } from './utils/firebaseValidation';
+import {
+  advanceContractStageInDb,
+  createSampleContractsInDb,
+  ensureCommoditiesSeeded,
+  fetchCommoditiesOnce,
+  fetchUserProfile,
+  getOrCreateUserProfile,
+  getOrInitKybDocs,
+  getOrInitPartnerProfile,
+  lockAllocationBatch,
+  savePartnerProfileInDb,
+  subscribeBuyerContracts,
+  subscribePartnerContracts,
+  updateCommoditySuppliersInDb,
+  updateKybDocStatusInDb,
+  updateUserFavorites,
+} from './services/firestoreService';
 
 const STORAGE_KEY_COMMODITIES = 'nusantaratrade_commodities_v2';
 const STORAGE_KEY_CONTRACTS = 'nusantaratrade_contracts_v1';
@@ -140,6 +160,9 @@ export default function App() {
   const [viewingPublicStorefront, setViewingPublicStorefront] = useState(false);
   const [buyerTab, setBuyerTab] = useState<BuyerTab>('overview');
   const [partnerTab, setPartnerTab] = useState<PartnerTab>('overview');
+  const [authReady, setAuthReady] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const googleSignInPendingRef = useRef(false);
 
   // Catalog search, mode, category & sort
   const [activeCategory, setActiveCategory] = useState<CommodityCategory>('Semua');
@@ -235,6 +258,75 @@ export default function App() {
       }
     };
   }, []);
+
+  // Load public catalog snapshot once from Firestore on boot
+  useEffect(() => {
+    let active = true;
+    fetchCommoditiesOnce()
+      .then((cloudItems) => {
+        if (active && cloudItems.length > 0) {
+          setCommodities(cloudItems);
+        }
+      })
+      .catch(() => {
+        // Fallback to local/initial catalog silently if offline or unseeded
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Subscribe to Firebase Auth readiness gate
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setFirebaseUser(user);
+      if (user && !googleSignInPendingRef.current) {
+        try {
+          const profile = await fetchUserProfile(user.uid);
+          if (profile) {
+            setActiveSession({
+              role: profile.role,
+              email: profile.email,
+              companyName: profile.companyName,
+            });
+            setFavoriteIds(profile.favoriteIds);
+            if (profile.role !== BUYER_ROLE) {
+              const [pProfile, pKyb] = await Promise.all([
+                getOrInitPartnerProfile(user.uid, profile.companyName),
+                getOrInitKybDocs(user.uid),
+              ]);
+              setPartnerProfile(pProfile);
+              setKybDocs(pKyb);
+              void ensureCommoditiesSeeded(INITIAL_COMMODITIES).catch(() => {});
+            }
+          }
+        } catch (err) {
+          if (isQuotaExceededError(err)) {
+            showToast(t.toasts.requestFailed);
+          }
+        }
+      }
+      setAuthReady(true);
+    });
+    return unsubscribe;
+  }, [t.toasts.requestFailed]);
+
+  // Live contracts sync scoped strictly to authenticated Firebase user & role
+  const firebaseUid = firebaseUser?.uid ?? null;
+  const activeRole = activeSession?.role ?? null;
+  useEffect(() => {
+    if (!authReady || !firebaseUid || !activeRole) return;
+    const onError = (err: unknown) => {
+      if (isQuotaExceededError(err)) {
+        showToast(t.toasts.requestFailed);
+      }
+    };
+    const unsubscribe =
+      activeRole === BUYER_ROLE
+        ? subscribeBuyerContracts(firebaseUid, setLockedAllocations, onError)
+        : subscribePartnerContracts(setLockedAllocations, onError);
+    return unsubscribe;
+  }, [authReady, firebaseUid, activeRole, t.toasts.requestFailed]);
 
   function showToast(msg: string) {
     setToastMessage(msg);
@@ -406,6 +498,23 @@ export default function App() {
     setCommodities(updatedCommodities);
     setLockedAllocations((prev) => [newContract, ...prev]);
     setMatchResult(null);
+
+    if (firebaseUser) {
+      const updatedTargetCommodity = updatedCommodities.find(
+        (c) => c.id === matchResult.commodityId,
+      );
+      if (updatedTargetCommodity) {
+        void lockAllocationBatch(
+          firebaseUser.uid,
+          firebaseUser.email || activeSession?.email || '',
+          newContract,
+          updatedTargetCommodity,
+        ).catch(() => {
+          showToast(t.toasts.requestFailed);
+        });
+      }
+    }
+
     showToast(t.toasts.draftCreated(contractCode));
     return newId;
   }
@@ -429,18 +538,30 @@ export default function App() {
           : contract,
       ),
     );
+    if (firebaseUser) {
+      void advanceContractStageInDb(contractId, next).catch(() => {
+        showToast(t.toasts.requestFailed);
+      });
+    }
     showToast(t.toasts.contractStageUpdated(target.contractCode, nextDef.label));
   }
 
   function handleLoadSampleContracts(context: 'buyer' | 'partner' = 'buyer') {
-    setLockedAllocations((prev) => {
-      const existingCodes = new Set(prev.map((c) => c.contractCode));
-      const samples = createSampleBuyerContracts().filter(
-        (s) => !existingCodes.has(s.contractCode),
-      );
-      if (samples.length === 0) return prev;
-      return [...samples, ...prev];
-    });
+    const existingCodes = new Set(lockedAllocations.map((c) => c.contractCode));
+    const samples = createSampleBuyerContracts().filter((s) => !existingCodes.has(s.contractCode));
+    if (samples.length === 0) return;
+
+    if (firebaseUser) {
+      void createSampleContractsInDb(
+        firebaseUser.uid,
+        firebaseUser.email || activeSession?.email || '',
+        samples,
+      ).catch(() => {
+        showToast(t.toasts.requestFailed);
+      });
+    } else {
+      setLockedAllocations((prev) => [...samples, ...prev]);
+    }
     showToast(
       context === 'partner' ? t.toasts.sampleLoadedPartner : t.toasts.sampleLoadedBuyer,
     );
@@ -448,11 +569,15 @@ export default function App() {
 
   function handleToggleFavorite(commodityId: string) {
     const exists = favoriteIds.includes(commodityId);
-    setFavoriteIds((prev) =>
-      prev.includes(commodityId)
-        ? prev.filter((id) => id !== commodityId)
-        : [...prev, commodityId],
-    );
+    const nextFavorites = exists
+      ? favoriteIds.filter((id) => id !== commodityId)
+      : [...favoriteIds, commodityId];
+    setFavoriteIds(nextFavorites);
+    if (firebaseUser) {
+      void updateUserFavorites(firebaseUser.uid, nextFavorites).catch(() => {
+        showToast(t.toasts.requestFailed);
+      });
+    }
     showToast(exists ? t.toasts.favoriteRemoved : t.toasts.favoriteAdded);
   }
 
@@ -464,6 +589,14 @@ export default function App() {
     const result = updateSupplierSlot(commodities, commodityId, supplierId, updates);
     if (result.error) return result.error;
     setCommodities(result.commodities);
+    if (firebaseUser) {
+      const updated = result.commodities.find((c) => c.id === commodityId);
+      if (updated) {
+        void updateCommoditySuppliersInDb(updated).catch(() => {
+          showToast(t.toasts.requestFailed);
+        });
+      }
+    }
     showToast(t.toasts.slotUpdated(supplierId));
     return null;
   }
@@ -475,6 +608,14 @@ export default function App() {
     const result = addSupplierSlot(commodities, commodityId, slot);
     if (result.error) return result.error;
     setCommodities(result.commodities);
+    if (firebaseUser) {
+      const updated = result.commodities.find((c) => c.id === commodityId);
+      if (updated) {
+        void updateCommoditySuppliersInDb(updated).catch(() => {
+          showToast(t.toasts.requestFailed);
+        });
+      }
+    }
     showToast(t.toasts.slotAdded(result.createdSupplierId ?? 'NEW'));
     return null;
   }
@@ -493,6 +634,16 @@ export default function App() {
           : doc,
       ),
     );
+    if (firebaseUser) {
+      void updateKybDocStatusInDb(
+        firebaseUser.uid,
+        docId,
+        'pending',
+        'Menunggu Verifikasi Auditor',
+      ).catch(() => {
+        showToast(t.toasts.requestFailed);
+      });
+    }
     showToast(t.toasts.kybUploaded);
   }
 
@@ -510,11 +661,26 @@ export default function App() {
           : doc,
       ),
     );
+    if (firebaseUser) {
+      void updateKybDocStatusInDb(
+        firebaseUser.uid,
+        docId,
+        'verified',
+        'Disetujui Auditor 2026',
+      ).catch(() => {
+        showToast(t.toasts.requestFailed);
+      });
+    }
     showToast(t.toasts.kybVerified);
   }
 
   function handleSavePartnerProfile(next: PartnerProfile) {
     setPartnerProfile(next);
+    if (firebaseUser) {
+      void savePartnerProfileInDb(firebaseUser.uid, next).catch(() => {
+        showToast(t.toasts.requestFailed);
+      });
+    }
     showToast(t.toasts.profileSaved);
   }
 
@@ -616,7 +782,53 @@ export default function App() {
     }
   }
 
+  async function handleGoogleSignIn(requestedRole: PartnerRole): Promise<string | null> {
+    const intent = pendingRfqIntent;
+    googleSignInPendingRef.current = true;
+    try {
+      const credential = await signInWithPopup(auth, googleProvider);
+      const user = credential.user;
+      const profile = await getOrCreateUserProfile(user, requestedRole);
+      setFirebaseUser(user);
+      setFavoriteIds(profile.favoriteIds);
+      setActiveSession({
+        role: profile.role,
+        email: profile.email,
+        companyName: profile.companyName,
+      });
+      setLoginModalMode(null);
+
+      if (profile.role === BUYER_ROLE) {
+        completeBuyerRedirect(intent, t.toasts.welcomeBuyer);
+      } else {
+        setPendingRfqIntent(null);
+        const [pProfile, pKyb] = await Promise.all([
+          getOrInitPartnerProfile(user.uid, profile.companyName),
+          getOrInitKybDocs(user.uid),
+        ]);
+        setPartnerProfile(pProfile);
+        setKybDocs(pKyb);
+        void ensureCommoditiesSeeded(commodities).catch(() => {});
+        setViewingPublicStorefront(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast(t.toasts.welcomePartner);
+      }
+      return null;
+    } catch (error) {
+      if (isQuotaExceededError(error)) {
+        return t.toasts.requestFailed;
+      }
+      return t.login.googleFailed;
+    } finally {
+      googleSignInPendingRef.current = false;
+    }
+  }
+
   function handleLogout() {
+    if (firebaseUser) {
+      void signOut(auth).catch(() => {});
+    }
+    setFirebaseUser(null);
     setActiveSession(null);
     setViewingPublicStorefront(false);
     showToast(t.toasts.loggedOut);
@@ -821,6 +1033,7 @@ export default function App() {
           setLoginModalMode(nextMode);
           setLoginModalTab('login');
         }}
+        onGoogleSignIn={handleGoogleSignIn}
         onLogin={handleLogin}
         onSignUp={handleSignUp}
       />
