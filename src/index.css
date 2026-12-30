@@ -17,7 +17,12 @@
     font-family: var(--font-sans);
     background-color: var(--color-indo-surface);
     color: #0f172a;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4 {
@@ -31,20 +36,40 @@
   }
 }
 
-/* Custom scrollbar matching prototype */
-::-webkit-scrollbar {
-  width: 8px;
+/* Hide visible scrollbar slider on mobile and tablet (touch scrolling stays active) */
+@media (max-width: 1024px) {
+  html,
+  body,
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
 }
 
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
+/* Custom subtle scrollbar on desktop only */
+@media (min-width: 1025px) {
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
 
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
+  ::-webkit-scrollbar-track {
+    background: #f1f5f9;
+  }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  ::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
 }

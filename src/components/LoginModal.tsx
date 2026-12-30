@@ -1,14 +1,25 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ChevronDown, ShieldCheck, ShoppingBag, X } from 'lucide-react';
+import { ChevronDown, Lock, ShieldCheck, ShoppingBag, X } from 'lucide-react';
 import type { PartnerRole } from '../data/commodities';
+import {
+  BUYER_ROLE,
+  validateLoginInput,
+  validateSignUpInput,
+  type RegisteredAccount,
+} from '../utils/auth';
 
 export type LoginMode = 'buyer' | 'partner';
+export type AuthTab = 'login' | 'signup';
 
 interface LoginModalProps {
   mode: LoginMode | null;
+  initialTab?: AuthTab;
+  contextMessage?: string | null;
+  accounts: RegisteredAccount[];
   onClose: () => void;
   onSwitchMode: (mode: LoginMode) => void;
-  onLogin: (payload: { role: PartnerRole; email: string }) => void;
+  onLogin: (payload: { role: PartnerRole; email: string; companyName?: string }) => void;
+  onSignUp: (payload: { role: PartnerRole; email: string; companyName: string; password: string }) => void;
 }
 
 const PARTNER_ROLES: PartnerRole[] = [
@@ -16,15 +27,28 @@ const PARTNER_ROLES: PartnerRole[] = [
   'Auditor / Regulator',
 ];
 
-export function LoginModal({ mode, onClose, onSwitchMode, onLogin }: LoginModalProps) {
+export function LoginModal({
+  mode,
+  initialTab = 'login',
+  contextMessage = null,
+  accounts,
+  onClose,
+  onSwitchMode,
+  onLogin,
+  onSignUp,
+}: LoginModalProps) {
+  const [authTab, setAuthTab] = useState<AuthTab>(initialTab);
   const [partnerRole, setPartnerRole] = useState<PartnerRole>('Pemasok / Produsen Nasional');
+  const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!mode) return;
+    setAuthTab(initialTab);
     setError(null);
+    setCompanyName('');
     setEmail('');
     setPassword('');
     function handleKeyDown(e: KeyboardEvent) {
@@ -32,28 +56,59 @@ export function LoginModal({ mode, onClose, onSwitchMode, onLogin }: LoginModalP
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mode, onClose]);
+  }, [mode, initialTab, onClose]);
 
   if (!mode) return null;
 
   const isBuyer = mode === 'buyer';
-  const resolvedRole: PartnerRole = isBuyer
-    ? 'Pembeli Internasional (Buyer)'
-    : partnerRole;
+  const isSignUp = authTab === 'signup';
+  const resolvedRole: PartnerRole = isBuyer ? BUYER_ROLE : partnerRole;
+
+  function handleTabChange(nextTab: AuthTab) {
+    setAuthTab(nextTab);
+    setError(null);
+  }
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail || !trimmedEmail.includes('@')) {
-      setError('Masukkan alamat email korporat yang valid.');
+
+    if (isSignUp) {
+      const validation = validateSignUpInput({
+        companyName,
+        email,
+        password,
+        existingAccounts: accounts,
+      });
+      if (!validation.valid) {
+        setError(validation.error);
+        return;
+      }
+      setError(null);
+      onSignUp({
+        role: resolvedRole,
+        companyName: companyName.trim(),
+        email: email.trim(),
+        password,
+      });
+      setCompanyName('');
+      setEmail('');
+      setPassword('');
       return;
     }
-    if (password.trim().length < 4) {
-      setError('Kata sandi minimal 4 karakter.');
+
+    const validation = validateLoginInput(email, password, accounts);
+    if (!validation.valid) {
+      setError(validation.error);
       return;
     }
+
     setError(null);
-    onLogin({ role: resolvedRole, email: trimmedEmail });
+    onLogin({
+      role: validation.account ? validation.account.role : resolvedRole,
+      email: email.trim(),
+      companyName: validation.account?.companyName,
+    });
+    setCompanyName('');
     setEmail('');
     setPassword('');
   }
@@ -70,12 +125,12 @@ export function LoginModal({ mode, onClose, onSwitchMode, onLogin }: LoginModalP
         role="dialog"
         aria-modal="true"
         aria-labelledby="login-modal-title"
-        className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8"
+        className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl sm:p-8"
       >
         <button
           type="button"
           onClick={onClose}
-          aria-label="Tutup modal masuk"
+          aria-label="Tutup modal autentikasi"
           className="absolute right-4 top-4 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
         >
           <X className="h-5 w-5" aria-hidden="true" />
@@ -94,15 +149,66 @@ export function LoginModal({ mode, onClose, onSwitchMode, onLogin }: LoginModalP
         </div>
 
         <h2 id="login-modal-title" className="font-display text-xl font-extrabold text-slate-900">
-          {isBuyer ? 'Masuk Buyer Console' : 'Portal Mitra & Auditor'}
+          {isBuyer
+            ? isSignUp
+              ? 'Daftar Akun Buyer'
+              : 'Masuk Buyer Console'
+            : isSignUp
+              ? 'Daftar Portal Mitra'
+              : 'Portal Mitra & Auditor'}
         </h2>
         <p className="mt-1 text-sm text-slate-500">
           {isBuyer
             ? 'Kelola permintaan RFQ, kontrak escrow, dan dokumen ekspor Anda.'
-            : 'Masuk untuk operasional pemasok nasional atau verifikasi audit KYB.'}
+            : 'Akses operasional pemasok nasional atau verifikasi audit KYB.'}
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+        {contextMessage && (
+          <div
+            role="status"
+            data-testid="auth-context-banner"
+            className="mt-4 flex items-start gap-2.5 rounded-xl border border-indo-red/25 bg-indo-red-light px-3.5 py-2.5 text-xs font-medium leading-relaxed text-slate-800"
+          >
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-indo-red" aria-hidden="true" />
+            <span>{contextMessage}</span>
+          </div>
+        )}
+
+        {/* Segmented Tabs: Masuk / Daftar Akun */}
+        <div
+          role="tablist"
+          aria-label="Pilih masuk atau daftar akun"
+          className="mt-5 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!isSignUp}
+            onClick={() => handleTabChange('login')}
+            className={`min-h-[38px] cursor-pointer rounded-md text-xs font-bold transition-colors ${
+              !isSignUp
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Masuk
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isSignUp}
+            onClick={() => handleTabChange('signup')}
+            className={`min-h-[38px] cursor-pointer rounded-md text-xs font-bold transition-colors ${
+              isSignUp
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Daftar Akun
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
           {!isBuyer && (
             <div>
               <label
@@ -129,6 +235,26 @@ export function LoginModal({ mode, onClose, onSwitchMode, onLogin }: LoginModalP
                   aria-hidden="true"
                 />
               </div>
+            </div>
+          )}
+
+          {isSignUp && (
+            <div>
+              <label
+                htmlFor="signup-company"
+                className="mb-1 block text-xs font-bold text-slate-700"
+              >
+                Nama Perusahaan
+              </label>
+              <input
+                id="signup-company"
+                type="text"
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                placeholder={isBuyer ? 'PT Global Spice Trading' : 'CV Rempah Nusantara'}
+                required
+                className="min-h-[42px] w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
+              />
             </div>
           )}
 
@@ -162,7 +288,7 @@ export function LoginModal({ mode, onClose, onSwitchMode, onLogin }: LoginModalP
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder={isSignUp ? 'Minimal 6 karakter' : '••••••••'}
               required
               className="min-h-[42px] w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
             />
@@ -182,27 +308,39 @@ export function LoginModal({ mode, onClose, onSwitchMode, onLogin }: LoginModalP
                 : 'bg-slate-900 hover:bg-slate-800'
             }`}
           >
-            {isBuyer ? 'Masuk ke Buyer Console' : 'Masuk ke Portal Mitra'}
+            {isSignUp
+              ? isBuyer
+                ? contextMessage
+                  ? 'Daftar & Lanjutkan RFQ'
+                  : 'Daftar Akun Buyer'
+                : 'Daftar Akun Mitra'
+              : isBuyer
+                ? contextMessage
+                  ? 'Masuk & Lanjutkan RFQ'
+                  : 'Masuk ke Buyer Console'
+                : 'Masuk ke Portal Mitra'}
           </button>
 
           <div className="space-y-3 border-t border-slate-100 pt-3">
-            <button
-              type="button"
-              onClick={() => {
-                if (isBuyer) {
-                  setEmail('buyer@globaltrade.com');
-                  setPassword('demo1234');
-                } else {
-                  setPartnerRole('Pemasok / Produsen Nasional');
-                  setEmail('pemasok@rempahnusantara.co.id');
-                  setPassword('demo1234');
-                }
-                setError(null);
-              }}
-              className="min-h-[38px] w-full cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-indo-red hover:bg-indo-red-light hover:text-indo-red"
-            >
-              {isBuyer ? 'Isi Cepat Akun Demo Pembeli' : 'Isi Cepat Akun Demo Pemasok'}
-            </button>
+            {!isSignUp && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isBuyer) {
+                    setEmail('buyer@globaltrade.com');
+                    setPassword('demo1234');
+                  } else {
+                    setPartnerRole('Pemasok / Produsen Nasional');
+                    setEmail('pemasok@rempahnusantara.co.id');
+                    setPassword('demo1234');
+                  }
+                  setError(null);
+                }}
+                className="min-h-[38px] w-full cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-indo-red hover:bg-indo-red-light hover:text-indo-red"
+              >
+                {isBuyer ? 'Isi Cepat Akun Demo Pembeli' : 'Isi Cepat Akun Demo Pemasok'}
+              </button>
+            )}
 
             <p className="text-center text-xs text-slate-500">
               {isBuyer ? 'Anda pemasok atau auditor?' : 'Ingin membeli komoditas?'}{' '}

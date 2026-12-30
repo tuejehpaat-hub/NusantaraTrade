@@ -45,7 +45,7 @@ export function Navbar({
           {/* Zone 2: Navigation Links */}
           <nav
             aria-label="Navigasi utama"
-            className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex"
+            className="hidden items-center gap-7 text-sm font-medium text-slate-600 lg:flex"
           >
             {NAV_LINKS.map((link) => (
               <a
@@ -109,7 +109,7 @@ export function Navbar({
               aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-menu"
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indo-red/40 md:hidden"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indo-red/40 lg:hidden"
             >
               {mobileMenuOpen ? (
                 <X className="h-5 w-5" aria-hidden="true" />
@@ -125,7 +125,7 @@ export function Navbar({
           <nav
             id="mobile-nav-menu"
             aria-label="Navigasi seluler"
-            className="space-y-1 border-t border-slate-100 bg-white px-4 py-3 md:hidden"
+            className="space-y-1 border-t border-slate-100 bg-white px-4 py-3 lg:hidden"
           >
             {NAV_LINKS.map((link) => (
               <a

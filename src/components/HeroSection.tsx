@@ -29,6 +29,7 @@ interface HeroSectionProps {
   onSearchSubmit: () => void;
   onQuickSearch: (term: string) => void;
   onSelectCategory: (category: CommodityCategory) => void;
+  onStartRfq: () => void;
 }
 
 const CATEGORY_ICONS: Record<CommodityCategory, typeof Package> = {
@@ -50,6 +51,7 @@ export function HeroSection({
   onSearchSubmit,
   onQuickSearch,
   onSelectCategory,
+  onStartRfq,
 }: HeroSectionProps) {
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -265,20 +267,21 @@ export function HeroSection({
                 >
                   <span>Jelajahi Katalog Produk</span>
                 </a>
-                <a
-                  href="#rfq"
-                  className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:border-indo-red hover:text-indo-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indo-red/40"
+                <button
+                  type="button"
+                  onClick={onStartRfq}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:border-indo-red hover:text-indo-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indo-red/40"
                 >
                   <span>Ajukan RFQ Otomatis</span>
                   <ArrowRight className="h-4 w-4 text-indo-red" aria-hidden="true" />
-                </a>
+                </button>
               </div>
             </div>
 
             {/* Right Visual Collage of Real Studio Commodity Photos */}
-            <div className="grid grid-cols-2 gap-px bg-slate-200 lg:col-span-5">
+            <div className="grid min-w-0 grid-cols-2 gap-px bg-slate-200 lg:col-span-5">
               {featuredImages[0] && (
-                <div className="relative col-span-2 aspect-[16/9] overflow-hidden bg-slate-100 lg:aspect-auto lg:h-full">
+                <div className="relative col-span-2 min-w-0 aspect-[16/9] overflow-hidden bg-slate-100 lg:aspect-auto lg:h-full">
                   <img
                     src={featuredImages[0].imageUrl}
                     alt={featuredImages[0].imageAlt}
@@ -294,7 +297,7 @@ export function HeroSection({
                 </div>
               )}
               {featuredImages.slice(1, 3).map((item) => (
-                <div key={item.id} className="relative aspect-[4/3] overflow-hidden bg-slate-100 lg:h-full">
+                <div key={item.id} className="relative min-w-0 aspect-[4/3] overflow-hidden bg-slate-100 lg:aspect-auto lg:h-full lg:min-h-[140px]">
                   <img
                     src={item.imageUrl}
                     alt={item.imageAlt}

@@ -26,6 +26,7 @@ interface RfqSectionProps {
   formError: string | null;
   matchResult: RfqMatchResult | null;
   lockedAllocations: LockedAllocation[];
+  isBuyerAuthenticated?: boolean;
   onCommodityChange: (id: string) => void;
   onVolumeChange: (val: string) => void;
   onTimelineChange: (val: string) => void;
@@ -46,6 +47,7 @@ export function RfqSection({
   formError,
   matchResult,
   lockedAllocations,
+  isBuyerAuthenticated = true,
   onCommodityChange,
   onVolumeChange,
   onTimelineChange,
@@ -226,12 +228,31 @@ export function RfqSection({
                 </p>
               )}
 
+              {!isBuyerAuthenticated && (
+                <p
+                  data-testid="rfq-auth-notice"
+                  className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/90 px-3.5 py-2.5 text-xs text-slate-300"
+                >
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-rose-400" aria-hidden="true" />
+                  <span>Masuk atau daftar akun Pembeli untuk mengajukan &amp; mengunci RFQ.</span>
+                </p>
+              )}
+
               <button
                 type="submit"
                 className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-indo-red px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-indo-red-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
-                <Cpu className="h-4 w-4" aria-hidden="true" />
-                <span>Cari Kecocokan Otomatis</span>
+                {isBuyerAuthenticated ? (
+                  <>
+                    <Cpu className="h-4 w-4" aria-hidden="true" />
+                    <span>Cari Kecocokan Otomatis</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="h-4 w-4" aria-hidden="true" />
+                    <span>Masuk / Daftar &amp; Ajukan RFQ</span>
+                  </>
+                )}
               </button>
             </form>
           </div>

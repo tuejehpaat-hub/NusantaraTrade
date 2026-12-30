@@ -29,13 +29,21 @@ import {
   getNextContractStage,
   getStageDefinition,
 } from './utils/buyerConsole';
+import {
+  BUYER_ROLE,
+  getRfqAuthRedirectMessage,
+  shouldRequireBuyerAuthForRfq,
+  type PendingRfqIntent,
+  type RegisteredAccount,
+  type SessionInfo,
+} from './utils/auth';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { CatalogSection } from './components/CatalogSection';
 import { KybSection } from './components/KybSection';
 import { RfqSection } from './components/RfqSection';
 import { Footer } from './components/Footer';
-import { LoginModal, type LoginMode } from './components/LoginModal';
+import { LoginModal, type AuthTab, type LoginMode } from './components/LoginModal';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { Toast } from './components/Toast';
 import { BuyerConsole } from './components/buyer/BuyerConsole';
@@ -45,6 +53,7 @@ const STORAGE_KEY_COMMODITIES = 'nusantaratrade_commodities_v2';
 const STORAGE_KEY_CONTRACTS = 'nusantaratrade_contracts_v1';
 const STORAGE_KEY_SESSION = 'nusantaratrade_session_v1';
 const STORAGE_KEY_FAVORITES = 'nusantaratrade_favorites_v1';
+const STORAGE_KEY_ACCOUNTS = 'nusantaratrade_accounts_v1';
 
 function loadFromStorage<T>(key: string, fallback: T): T {
   try {
@@ -75,15 +84,16 @@ function loadCommoditiesWithMetadata(): Commodity[] {
   });
 }
 
-const BUYER_ROLE: PartnerRole = 'Pembeli Internasional (Buyer)';
-
 export default function App() {
   const [commodities, setCommodities] = useState<Commodity[]>(loadCommoditiesWithMetadata);
   const [lockedAllocations, setLockedAllocations] = useState<LockedAllocation[]>(() =>
     loadFromStorage<LockedAllocation[]>(STORAGE_KEY_CONTRACTS, []),
   );
-  const [activeSession, setActiveSession] = useState<{ role: PartnerRole; email: string } | null>(
-    () => loadFromStorage(STORAGE_KEY_SESSION, null),
+  const [registeredAccounts, setRegisteredAccounts] = useState<RegisteredAccount[]>(() =>
+    loadFromStorage<RegisteredAccount[]>(STORAGE_KEY_ACCOUNTS, []),
+  );
+  const [activeSession, setActiveSession] = useState<SessionInfo | null>(() =>
+    loadFromStorage(STORAGE_KEY_SESSION, null),
   );
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() =>
     loadFromStorage<string[]>(STORAGE_KEY_FAVORITES, []),
@@ -113,6 +123,8 @@ export default function App() {
 
   // UI overlays
   const [loginModalMode, setLoginModalMode] = useState<LoginMode | null>(null);
+  const [loginModalTab, setLoginModalTab] = useState<AuthTab>('login');
+  const [pendingRfqIntent, setPendingRfqIntent] = useState<PendingRfqIntent | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -139,6 +151,14 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [favoriteIds]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY_ACCOUNTS, JSON.stringify(registeredAccounts));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [registeredAccounts]);
 
   useEffect(() => {
     try {
@@ -190,8 +210,8 @@ export default function App() {
     [commodities, detailCommodityId],
   );
 
-  const isBuyerConsoleActive =
-    activeSession?.role === BUYER_ROLE && !viewingPublicStorefront;
+  const isBuyerAuthenticated = !shouldRequireBuyerAuthForRfq(activeSession);
+  const isBuyerConsoleActive = isBuyerAuthenticated && !viewingPublicStorefront;
 
   function handleQuickSearch(term: string) {
     setSearchMode('products');
@@ -205,17 +225,43 @@ export default function App() {
     scrollToSection('katalog');
   }
 
-  function handleQuickRfq(commodityId: string) {
+  function requireBuyerAuthForRfq(intent: PendingRfqIntent): boolean {
+    if (!shouldRequireBuyerAuthForRfq(activeSession)) return false;
+    setPendingRfqIntent(intent);
+    setLoginModalTab('login');
+    setLoginModalMode('buyer');
+    return true;
+  }
+
+  function handleStartRfqFromHero() {
+    if (requireBuyerAuthForRfq({ source: 'hero' })) {
+      return;
+    }
+    setBuyerTab('rfq');
+    setViewingPublicStorefront(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function handleQuickRfq(commodityId: string, source: 'catalog' | 'detail' = 'catalog') {
+    const targetCommodity = commodities.find((c) => c.id === commodityId);
     setDetailCommodityId(null);
     setSelectedCommodityId(commodityId);
     setFormError(null);
     setMatchResult(null);
-    if (isBuyerConsoleActive) {
-      setBuyerTab('rfq');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-      scrollToSection('rfq');
+
+    if (
+      requireBuyerAuthForRfq({
+        commodityId,
+        commodityName: targetCommodity?.name,
+        source,
+      })
+    ) {
+      return;
     }
+
+    setBuyerTab('rfq');
+    setViewingPublicStorefront(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast('Komoditas dipilih di formulir RFQ.');
   }
 
@@ -237,6 +283,34 @@ export default function App() {
     setFormError(null);
     setMatchResult(result);
     showToast('Pencocokan otomatis selesai.');
+  }
+
+  function handlePublicRfqSubmit() {
+    const commodity = commodities.find((c) => c.id === selectedCommodityId);
+    if (
+      requireBuyerAuthForRfq({
+        commodityId: commodity?.id,
+        commodityName: commodity?.name,
+        autoMatch: true,
+        source: 'rfq-form',
+      })
+    ) {
+      return;
+    }
+    handleSubmitMatch();
+  }
+
+  function handlePublicLockAllocation() {
+    if (
+      requireBuyerAuthForRfq({
+        commodityId: selectedCommodityId,
+        commodityName: matchResult?.commodityName,
+        source: 'lock',
+      })
+    ) {
+      return;
+    }
+    handleLockAllocation();
   }
 
   function handleLockAllocation(): string | null {
@@ -330,15 +404,90 @@ export default function App() {
     showToast('Stok simulasi berhasil dikembalikan ke awal.');
   }
 
-  function handleLogin(payload: { role: PartnerRole; email: string }) {
-    setActiveSession(payload);
+  function completeBuyerRedirect(intent: PendingRfqIntent | null, welcomeMessage: string) {
+    setViewingPublicStorefront(false);
+    if (intent) {
+      const targetId = intent.commodityId ?? selectedCommodityId;
+      if (intent.commodityId) {
+        setSelectedCommodityId(intent.commodityId);
+      }
+      if (intent.autoMatch) {
+        const targetCommodity = commodities.find((c) => c.id === targetId);
+        if (targetCommodity) {
+          const { result, error } = matchRfq(
+            targetCommodity,
+            Number(volumeInput),
+            priority,
+            timeline,
+            port,
+          );
+          if (result && !error) {
+            setFormError(null);
+            setMatchResult(result);
+          } else {
+            setFormError(error ?? 'Permintaan tidak dapat diproses.');
+            setMatchResult(null);
+          }
+        }
+      }
+      setBuyerTab('rfq');
+      setPendingRfqIntent(null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(
+        intent.autoMatch
+          ? 'Berhasil masuk. Hasil pencocokan RFQ Anda sudah siap.'
+          : 'Berhasil masuk. Silakan lanjutkan pengajuan RFQ Anda.',
+      );
+      return;
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast(welcomeMessage);
+  }
+
+  function handleLogin(payload: { role: PartnerRole; email: string; companyName?: string }) {
+    const intent = pendingRfqIntent;
+    setActiveSession({
+      role: payload.role,
+      email: payload.email,
+      companyName: payload.companyName,
+    });
     setLoginModalMode(null);
     if (payload.role === BUYER_ROLE) {
-      setViewingPublicStorefront(false);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast('Selamat datang di Buyer Console.');
+      completeBuyerRedirect(intent, 'Selamat datang di Buyer Console.');
     } else {
+      setPendingRfqIntent(null);
       showToast(`Simulasi masuk berhasil sebagai ${payload.role}.`);
+    }
+  }
+
+  function handleSignUp(payload: {
+    role: PartnerRole;
+    email: string;
+    companyName: string;
+    password: string;
+  }) {
+    const intent = pendingRfqIntent;
+    const newAccount: RegisteredAccount = {
+      id: `acc-${Date.now()}`,
+      companyName: payload.companyName,
+      email: payload.email,
+      password: payload.password,
+      role: payload.role,
+      createdAt: new Date().toISOString(),
+    };
+    setRegisteredAccounts((prev) => [newAccount, ...prev]);
+    setActiveSession({
+      role: payload.role,
+      email: payload.email,
+      companyName: payload.companyName,
+    });
+    setLoginModalMode(null);
+    if (payload.role === BUYER_ROLE) {
+      completeBuyerRedirect(intent, `Akun ${payload.companyName} berhasil dibuat.`);
+    } else {
+      setPendingRfqIntent(null);
+      showToast(`Akun mitra ${payload.companyName} berhasil dibuat.`);
     }
   }
 
@@ -408,8 +557,16 @@ export default function App() {
         <>
           <Navbar
             activeSession={activeSession}
-            onOpenBuyerLogin={() => setLoginModalMode('buyer')}
-            onOpenPartnerLogin={() => setLoginModalMode('partner')}
+            onOpenBuyerLogin={() => {
+              setPendingRfqIntent(null);
+              setLoginModalTab('login');
+              setLoginModalMode('buyer');
+            }}
+            onOpenPartnerLogin={() => {
+              setPendingRfqIntent(null);
+              setLoginModalTab('login');
+              setLoginModalMode('partner');
+            }}
             onOpenBuyerConsole={() => {
               setViewingPublicStorefront(false);
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -430,6 +587,7 @@ export default function App() {
               onSearchSubmit={() => scrollToSection('katalog')}
               onQuickSearch={handleQuickSearch}
               onSelectCategory={handleSelectCategoryFromSidebar}
+              onStartRfq={handleStartRfqFromHero}
             />
 
             <CatalogSection
@@ -442,7 +600,7 @@ export default function App() {
               onCategoryChange={setActiveCategory}
               onSortChange={setSortBy}
               onViewDetail={(item) => setDetailCommodityId(item.id)}
-              onQuickRfq={handleQuickRfq}
+              onQuickRfq={(id) => handleQuickRfq(id, 'catalog')}
               onResetFilters={() => {
                 setActiveCategory('Semua');
                 setSearchQuery('');
@@ -463,6 +621,7 @@ export default function App() {
               formError={formError}
               matchResult={matchResult}
               lockedAllocations={lockedAllocations}
+              isBuyerAuthenticated={isBuyerAuthenticated}
               onCommodityChange={(id) => {
                 setSelectedCommodityId(id);
                 setMatchResult(null);
@@ -472,8 +631,8 @@ export default function App() {
               onTimelineChange={setTimeline}
               onPortChange={setPort}
               onPriorityChange={handlePriorityChange}
-              onSubmitMatch={handleSubmitMatch}
-              onLockAllocation={handleLockAllocation}
+              onSubmitMatch={handlePublicRfqSubmit}
+              onLockAllocation={handlePublicLockAllocation}
               onResetSimulations={handleResetSimulations}
             />
           </main>
@@ -485,14 +644,26 @@ export default function App() {
       <ProductDetailModal
         commodity={detailCommodity}
         onClose={() => setDetailCommodityId(null)}
-        onRequestRfq={handleQuickRfq}
+        onRequestRfq={(id) => handleQuickRfq(id, 'detail')}
       />
 
       <LoginModal
         mode={loginModalMode}
-        onClose={() => setLoginModalMode(null)}
-        onSwitchMode={(nextMode) => setLoginModalMode(nextMode)}
+        initialTab={loginModalTab}
+        contextMessage={
+          loginModalMode === 'buyer' ? getRfqAuthRedirectMessage(pendingRfqIntent) : null
+        }
+        accounts={registeredAccounts}
+        onClose={() => {
+          setLoginModalMode(null);
+          setPendingRfqIntent(null);
+        }}
+        onSwitchMode={(nextMode) => {
+          setLoginModalMode(nextMode);
+          setLoginModalTab('login');
+        }}
         onLogin={handleLogin}
+        onSignUp={handleSignUp}
       />
 
       <Toast message={toastMessage} />
