@@ -12,13 +12,18 @@ import { formatUsd } from '../../utils/matching';
 import {
   CONTRACT_STAGES,
   filterBuyerContracts,
-  formatShortDate,
   getContractStage,
   getNextContractStage,
-  getStageDefinition,
   getStageIndex,
 } from '../../utils/buyerConsole';
 import { buildAllocationManifestText } from '../../utils/partnerConsole';
+import {
+  formatLocalizedDate,
+  getLocalizedStage,
+  translateCategory,
+  translateTimelineOption,
+} from '../../utils/i18n';
+import { useI18n } from '../../context/I18nContext';
 
 interface PartnerOrdersViewProps {
   contracts: LockedAllocation[];
@@ -28,21 +33,14 @@ interface PartnerOrdersViewProps {
   onLoadSampleOrders: () => void;
 }
 
-const FILTER_TABS: Array<{ value: 'all' | ContractStage; label: string }> = [
-  { value: 'all', label: 'Semua' },
-  { value: 'draft', label: 'Draf' },
-  { value: 'escrow', label: 'Escrow' },
-  { value: 'inspection', label: 'Inspeksi' },
-  { value: 'shipping', label: 'Pengapalan' },
-  { value: 'completed', label: 'Selesai' },
+const STAGE_KEYS: Array<'all' | ContractStage> = [
+  'all',
+  'draft',
+  'escrow',
+  'inspection',
+  'shipping',
+  'completed',
 ];
-
-const NEXT_ACTION_LABELS: Partial<Record<ContractStage, string>> = {
-  draft: 'Simulasi Escrow Masuk',
-  escrow: 'Konfirmasi Siap Inspeksi',
-  inspection: 'Konfirmasi Pengapalan & B/L',
-  shipping: 'Selesaikan Pengiriman',
-};
 
 export function PartnerOrdersView({
   contracts,
@@ -51,14 +49,13 @@ export function PartnerOrdersView({
   onAdvanceStage,
   onLoadSampleOrders,
 }: PartnerOrdersViewProps) {
+  const { locale, t } = useI18n();
   const [stageFilter, setStageFilter] = useState<'all' | ContractStage>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredOrders = filterBuyerContracts(contracts, stageFilter, searchQuery);
   const activeOrder =
-    filteredOrders.find((c) => c.id === selectedOrderId) ??
-    filteredOrders[0] ??
-    null;
+    filteredOrders.find((c) => c.id === selectedOrderId) ?? filteredOrders[0] ?? null;
 
   function handleDownloadManifest(order: LockedAllocation) {
     const content = buildAllocationManifestText(order);
@@ -77,40 +74,33 @@ export function PartnerOrdersView({
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900">
-          Pesanan &amp; Alokasi Split-Order
+          {t.partner.orders.title}
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Tinjau rincian alokasi per gudang dan perbarui progres pengapalan. Perubahan status
-          langsung tampil di Buyer Console pembeli.
-        </p>
+        <p className="mt-1 text-sm text-slate-600">{t.partner.orders.subtitle}</p>
       </div>
 
       {contracts.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
           <Package className="h-10 w-10 text-slate-300" aria-hidden="true" />
           <h2 className="mt-3 font-display text-lg font-bold text-slate-900">
-            Belum ada pesanan kontrak
+            {t.partner.orders.emptyTitle}
           </h2>
-          <p className="mt-1 max-w-md text-sm text-slate-600">
-            Begitu pembeli mengunci alokasi RFQ, rincian pengemasan dan pengiriman per gudang akan
-            tampil di sini.
-          </p>
+          <p className="mt-1 max-w-md text-sm text-slate-600">{t.partner.orders.emptyDesc}</p>
           <button
             type="button"
             onClick={onLoadSampleOrders}
             className="mt-5 inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-lg bg-indo-red px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indo-red-dark"
           >
             <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-            <span>Muat 2 Contoh Pesanan</span>
+            <span>{t.partner.orders.loadSamplesBtn}</span>
           </button>
         </div>
       ) : (
         <>
-          {/* Filters */}
           <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 lg:flex-row lg:items-center">
             <div className="relative flex-1 lg:max-w-xs">
               <label htmlFor="partner-orders-search" className="sr-only">
-                Cari nomor kontrak, komoditas, atau pelabuhan tujuan
+                {t.buyer.catalog.searchAria}
               </label>
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -121,31 +111,33 @@ export function PartnerOrdersView({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari kode kontrak / tujuan..."
+                placeholder={t.buyer.catalog.searchPlaceholder}
                 className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
               />
             </div>
 
             <div
               role="group"
-              aria-label="Filter tahap pesanan"
+              aria-label={t.partner.orders.stageLabel}
               className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1"
             >
-              {FILTER_TABS.map((tab) => {
-                const isActive = stageFilter === tab.value;
+              {STAGE_KEYS.map((key) => {
+                const isActive = stageFilter === key;
                 return (
                   <button
-                    key={tab.value}
+                    key={key}
                     type="button"
                     aria-pressed={isActive}
-                    onClick={() => setStageFilter(tab.value)}
+                    onClick={() => setStageFilter(key)}
                     className={`min-h-[34px] cursor-pointer whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors ${
                       isActive
                         ? 'bg-white text-slate-900 shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    {tab.label}
+                    {key === 'all'
+                      ? translateCategory('Semua', locale)
+                      : getLocalizedStage(key, locale).shortLabel}
                   </button>
                 );
               })}
@@ -157,12 +149,12 @@ export function PartnerOrdersView({
             <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white lg:col-span-5">
               {filteredOrders.length === 0 ? (
                 <div className="px-6 py-10 text-center text-sm text-slate-500">
-                  Tidak ada pesanan yang cocok dengan filter.
+                  {t.partner.orders.emptyTitle}
                 </div>
               ) : (
                 filteredOrders.map((order) => {
                   const stage = getContractStage(order);
-                  const def = getStageDefinition(stage);
+                  const def = getLocalizedStage(stage, locale);
                   const isSelected = activeOrder?.id === order.id;
 
                   return (
@@ -219,52 +211,55 @@ export function PartnerOrdersView({
             <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-7">
               {!activeOrder ? (
                 <div className="py-12 text-center text-sm text-slate-500">
-                  Pilih pesanan di sebelah kiri untuk melihat rincian alokasi.
+                  {t.partner.orders.emptyDesc}
                 </div>
               ) : (() => {
                 const currentStage = getContractStage(activeOrder);
                 const currentIdx = getStageIndex(currentStage);
                 const nextStage = getNextContractStage(currentStage);
-                const actionLabel = NEXT_ACTION_LABELS[currentStage];
+                const stageInfo = getLocalizedStage(currentStage, locale);
+                const actionLabel = stageInfo.partnerNextActionLabel;
 
                 return (
                   <div className="space-y-6">
                     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
                       <div>
                         <p className="font-mono text-xs font-bold text-indo-red tabular-nums">
-                          {activeOrder.contractCode} · {formatShortDate(activeOrder.createdAt)}
+                          {activeOrder.contractCode} ·{' '}
+                          {formatLocalizedDate(activeOrder.createdAt, locale)}
                         </p>
                         <h2 className="mt-1 font-display text-xl font-extrabold text-slate-900">
                           {activeOrder.commodityName}
                         </h2>
                         <p className="mt-0.5 text-xs text-slate-500">
-                          Tujuan {activeOrder.port} · Target {activeOrder.timeline} ·{' '}
+                          {activeOrder.port} ·{' '}
+                          {translateTimelineOption(activeOrder.timeline, locale)} ·{' '}
                           {activeOrder.isSplitOrder
-                            ? `Split-Order (${activeOrder.allocations.length} gudang)`
-                            : 'Gudang Tunggal'}
+                            ? t.partner.orders.splitTag(activeOrder.allocations.length)
+                            : t.partner.orders.singleTag}
                         </p>
                       </div>
 
                       <div className="text-left sm:text-right">
-                        <p className="text-xs text-slate-500">Total Nilai FOB</p>
+                        <p className="text-xs text-slate-500">{t.partner.orders.valueLabel}</p>
                         <p className="font-display text-2xl font-extrabold text-slate-900 tabular-nums">
                           {formatUsd(activeOrder.totalUsd)}
                         </p>
                         <p className="font-mono text-xs text-slate-500 tabular-nums">
-                          {activeOrder.allocatedVolume} Ton @{' '}
+                          {activeOrder.allocatedVolume} {t.hero.tonUnit} @{' '}
                           {formatUsd(activeOrder.weightedAvgFobPerTon)}/T
                         </p>
                       </div>
                     </div>
 
-                    {/* 5-Stage Progress */}
                     <div>
                       <p className="mb-3 text-xs font-bold text-slate-700">
-                        Progres Pemenuhan Pesanan
+                        {t.partner.orders.stageLabel}
                       </p>
                       <div className="grid grid-cols-5 gap-2">
                         {CONTRACT_STAGES.map((st, idx) => {
                           const done = idx <= currentIdx;
+                          const localized = getLocalizedStage(st.key, locale);
                           return (
                             <div key={st.key} className="space-y-1.5">
                               <div
@@ -277,7 +272,7 @@ export function PartnerOrdersView({
                                   done ? 'text-slate-900' : 'text-slate-400'
                                 }`}
                               >
-                                {st.shortLabel}
+                                {localized.shortLabel}
                               </p>
                             </div>
                           );
@@ -285,20 +280,27 @@ export function PartnerOrdersView({
                       </div>
                     </div>
 
-                    {/* Allocation Breakdown Table */}
                     <div>
                       <h3 className="mb-2.5 text-xs font-bold text-slate-700">
-                        Rincian Alokasi Gudang Pemasok
+                        {t.partner.orders.supplierSplitHeading(activeOrder.allocations.length)}
                       </h3>
                       <div className="overflow-x-auto rounded-xl border border-slate-200">
                         <table className="w-full border-collapse text-left text-xs">
                           <thead className="bg-slate-50 text-slate-500">
                             <tr>
-                              <th className="px-3.5 py-2.5 font-semibold">ID Gudang</th>
-                              <th className="px-3.5 py-2.5 font-semibold">Sentra</th>
-                              <th className="px-3.5 py-2.5 text-right font-semibold">Volume</th>
-                              <th className="px-3.5 py-2.5 text-right font-semibold">FOB/Ton</th>
-                              <th className="px-3.5 py-2.5 text-right font-semibold">Subtotal</th>
+                              <th className="px-3.5 py-2.5 font-semibold">
+                                {t.partner.orders.colSupplier}
+                              </th>
+                              <th className="px-3.5 py-2.5 font-semibold">
+                                {t.partner.orders.colRegion}
+                              </th>
+                              <th className="px-3.5 py-2.5 text-right font-semibold">
+                                {t.partner.orders.colVolume}
+                              </th>
+                              <th className="px-3.5 py-2.5 text-right font-semibold">FOB/T</th>
+                              <th className="px-3.5 py-2.5 text-right font-semibold">
+                                {t.partner.orders.colSubtotal}
+                              </th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
@@ -324,7 +326,6 @@ export function PartnerOrdersView({
                       </div>
                     </div>
 
-                    {/* Actions */}
                     <div className="flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-4">
                       {nextStage && actionLabel ? (
                         <button
@@ -338,7 +339,7 @@ export function PartnerOrdersView({
                       ) : (
                         <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
                           <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                          <span>Pesanan Selesai &amp; Escrow Cair</span>
+                          <span>{t.partner.orders.completedNote}</span>
                         </span>
                       )}
 
@@ -348,7 +349,7 @@ export function PartnerOrdersView({
                         className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-900 hover:text-slate-900"
                       >
                         <Download className="h-4 w-4" aria-hidden="true" />
-                        <span>Unduh Manifest</span>
+                        <span>Manifest</span>
                       </button>
                     </div>
                   </div>

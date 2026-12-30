@@ -16,16 +16,20 @@ import type {
 import { formatUsd, getCommodityAvailableStock } from '../../utils/matching';
 import {
   CONTRACT_STAGES,
-  formatShortDate,
   getContractStage,
-  getStageDefinition,
 } from '../../utils/buyerConsole';
 import {
   computePartnerSummary,
-  getRoleDisplayLabel,
   type KybDocumentRecord,
   type PartnerTab,
 } from '../../utils/partnerConsole';
+import {
+  formatLocalizedDate,
+  getLocalizedStage,
+  translateCategory,
+  translateRoleShort,
+} from '../../utils/i18n';
+import { useI18n } from '../../context/I18nContext';
 
 interface PartnerOverviewViewProps {
   partnerEmail: string;
@@ -50,9 +54,10 @@ export function PartnerOverviewView({
   onSelectOrder,
   onLoadSampleOrders,
 }: PartnerOverviewViewProps) {
+  const { locale, t } = useI18n();
   const summary = computePartnerSummary(commodities, contracts);
   const displayName = companyName || partnerEmail.split('@')[0] || 'Mitra';
-  const roleLabel = getRoleDisplayLabel(partnerRole);
+  const roleLabel = translateRoleShort(partnerRole, locale);
   const isAuditor = partnerRole === 'Auditor / Regulator';
   const recentOrders = contracts.slice(0, 5);
   const spotlightCommodities = commodities.slice(0, 3);
@@ -69,19 +74,18 @@ export function PartnerOverviewView({
 
   return (
     <div className="space-y-6">
-      {/* Header sambutan */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            Workspace {roleLabel} · Akun Simulasi
+            {t.partner.overview.eyebrow(roleLabel)}
           </p>
           <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-slate-900">
-            Selamat datang, {displayName}
+            {t.partner.overview.title(displayName)}
           </h1>
           <p className="mt-1 text-sm text-slate-600">
             {isAuditor
-              ? 'Tinjau kepatuhan dokumen KYB pemasok, verifikasi kapasitas gudang, dan pantau pemenuhan kontrak ekspor.'
-              : 'Kelola kapasitas stok gudang, perbarui harga FOB real-time, dan proses alokasi pesanan split-order pembeli global.'}
+              ? t.partner.overview.subtitleAuditor
+              : t.partner.overview.subtitleSupplier}
           </p>
         </div>
 
@@ -91,14 +95,16 @@ export function PartnerOverviewView({
             onClick={() => onNavigateTab('kyb')}
             className="inline-flex min-h-[40px] cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition-colors hover:border-slate-400 hover:bg-slate-50"
           >
-            Cek Status KYB
+            {t.partner.overview.verifyKybBtn}
           </button>
           <button
             type="button"
             onClick={() => onNavigateTab(isAuditor ? 'orders' : 'inventory')}
             className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-indo-red px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indo-red-dark"
           >
-            <span>{isAuditor ? 'Tinjau Pesanan' : 'Kelola Stok Gudang'}</span>
+            <span>
+              {isAuditor ? t.partner.overview.viewOrdersBtn : t.partner.overview.manageStockBtn}
+            </span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
@@ -107,56 +113,60 @@ export function PartnerOverviewView({
       {/* 4-column hairline KPI strip */}
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 lg:grid-cols-4">
         <div className="bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">Total Stok Siap Ekspor</p>
+          <p className="text-xs font-medium text-slate-500">
+            {t.partner.overview.totalStockLabel}
+          </p>
           <p className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums">
-            {summary.totalStockTon} Ton
+            {summary.totalStockTon} {t.hero.tonUnit}
           </p>
           <p className="mt-1 text-xs text-slate-500 tabular-nums">
-            {summary.totalWarehouseSlots} slot gudang · {summary.totalCommodities} SKU
+            {t.partner.overview.warehouseSlotsNote(summary.totalWarehouseSlots)}
           </p>
         </div>
 
         <div className="bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">Pesanan Aktif</p>
+          <p className="text-xs font-medium text-slate-500">
+            {t.partner.overview.activeOrdersLabel}
+          </p>
           <p className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums">
             {summary.activeOrders}
           </p>
           <p className="mt-1 text-xs text-amber-700 tabular-nums">
-            {summary.awaitingActionCount} perlu konfirmasi gudang
+            {t.partner.overview.incomingOrdersNote(contracts.length)}
           </p>
         </div>
 
         <div className="bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">Nilai Kontrak Masuk</p>
+          <p className="text-xs font-medium text-slate-500">
+            {t.partner.overview.grossValueLabel}
+          </p>
           <p className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums">
             {formatUsd(summary.totalOrderValueUsd)}
           </p>
-          <p className="mt-1 text-xs text-emerald-700 tabular-nums">
-            {summary.completedOrders} pengapalan selesai
-          </p>
+          <p className="mt-1 text-xs text-emerald-700">{t.partner.overview.splitOrdersNote}</p>
         </div>
 
         <div className="bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">Rata-rata Trust Score</p>
+          <p className="text-xs font-medium text-slate-500">
+            {t.partner.overview.trustScoreLabel}
+          </p>
           <p className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums">
             {summary.avgTrustScore}/100
           </p>
           <p className="mt-1 text-xs text-slate-500 tabular-nums">
-            {verifiedDocsCount}/{kybDocs.length} dokumen KYB valid
+            {t.partner.overview.kybVerifiedNote(verifiedDocsCount, kybDocs.length)}
           </p>
         </div>
       </div>
 
-      {/* Ringkasan Tahap Pemenuhan */}
+      {/* Pipeline */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
           <div>
             <h2 className="font-display text-base font-bold text-slate-900">
-              Distribusi Pemenuhan Pesanan
+              {t.partner.overview.pipelineTitle}
             </h2>
-            <p className="text-xs text-slate-500">
-              Pantau alokasi kontrak pembeli dari draf hingga pelepasan dana escrow.
-            </p>
+            <p className="text-xs text-slate-500">{t.partner.overview.pipelineSubtitle}</p>
           </div>
           {contracts.length > 0 && (
             <button
@@ -164,7 +174,7 @@ export function PartnerOverviewView({
               onClick={() => onNavigateTab('orders')}
               className="cursor-pointer whitespace-nowrap text-xs font-semibold text-indo-red hover:underline"
             >
-              Semua Pesanan →
+              {t.partner.overview.allOrdersBtn}
             </button>
           )}
         </div>
@@ -172,11 +182,12 @@ export function PartnerOverviewView({
         <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-5">
           {CONTRACT_STAGES.map((stage, idx) => {
             const count = summary.stageCounts[stage.key];
+            const localized = getLocalizedStage(stage.key, locale);
             return (
               <div key={stage.key} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span className="font-medium text-slate-700">
-                    {idx + 1}. {stage.shortLabel}
+                    {idx + 1}. {localized.shortLabel}
                   </span>
                   <span className="font-mono font-semibold text-slate-900 tabular-nums">
                     {count}
@@ -201,16 +212,16 @@ export function PartnerOverviewView({
         </div>
       </div>
 
-      {/* Main Split: Pesanan Masuk + Kesiapan Operasional */}
+      {/* Main Split */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-8">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="font-display text-base font-bold text-slate-900">
-              Pesanan &amp; Alokasi Terbaru
+              {t.partner.overview.recentTitle}
             </h2>
             {contracts.length > 0 && (
               <span className="text-xs text-slate-500 tabular-nums">
-                {recentOrders.length} dari {contracts.length}
+                {recentOrders.length} / {contracts.length}
               </span>
             )}
           </div>
@@ -219,11 +230,10 @@ export function PartnerOverviewView({
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-6 py-10 text-center">
               <Package className="h-8 w-8 text-slate-400" aria-hidden="true" />
               <h3 className="mt-3 font-display text-base font-bold text-slate-900">
-                Belum ada pesanan masuk
+                {t.partner.overview.emptyTitle}
               </h3>
               <p className="mt-1 max-w-md text-sm text-slate-600">
-                Pesanan yang dikunci pembeli dari katalog atau RFQ akan langsung tampil di sini.
-                Anda juga dapat memuat 2 contoh pesanan untuk mencoba alur pemenuhan.
+                {t.partner.overview.emptyDesc}
               </p>
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                 <button
@@ -232,14 +242,14 @@ export function PartnerOverviewView({
                   className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-indo-red px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-indo-red-dark"
                 >
                   <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Muat 2 Contoh Pesanan</span>
+                  <span>{t.partner.overview.loadSamplesBtn}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigateTab('inventory')}
                   className="inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-400"
                 >
-                  Atur Stok Gudang
+                  {t.partner.overview.manageStockBtn}
                 </button>
               </div>
             </div>
@@ -248,17 +258,17 @@ export function PartnerOverviewView({
               <table className="w-full min-w-[540px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                    <th className="py-2.5 pr-4">Kontrak</th>
-                    <th className="py-2.5 pr-4">Komoditas</th>
-                    <th className="py-2.5 pr-4">Status</th>
-                    <th className="py-2.5 pr-4 text-right">Volume</th>
-                    <th className="py-2.5 text-right">Nilai FOB</th>
+                    <th className="py-2.5 pr-4">{t.partner.overview.colContract}</th>
+                    <th className="py-2.5 pr-4">{t.partner.overview.colCommodity}</th>
+                    <th className="py-2.5 pr-4">{t.partner.overview.colStage}</th>
+                    <th className="py-2.5 pr-4 text-right">{t.partner.overview.colVolume}</th>
+                    <th className="py-2.5 text-right">{t.partner.overview.colValue}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {recentOrders.map((order) => {
                     const stage = getContractStage(order);
-                    const def = getStageDefinition(stage);
+                    const def = getLocalizedStage(stage, locale);
                     return (
                       <tr key={order.id} className="transition-colors hover:bg-slate-50/80">
                         <td className="py-3 pr-4">
@@ -270,16 +280,16 @@ export function PartnerOverviewView({
                             {order.contractCode}
                           </button>
                           <p className="text-[11px] text-slate-500">
-                            {formatShortDate(order.createdAt)}
-                            {order.isSample ? ' · Contoh' : ''}
+                            {formatLocalizedDate(order.createdAt, locale)}
+                            {order.isSample ? ` · ${t.partner.overview.sampleTag}` : ''}
                           </p>
                         </td>
                         <td className="py-3 pr-4">
                           <p className="font-medium text-slate-900">{order.commodityName}</p>
                           <p className="text-xs text-slate-500">
                             {order.isSplitOrder
-                              ? `Split-order (${order.allocations.length} gudang)`
-                              : 'Gudang tunggal'}{' '}
+                              ? t.partner.orders.splitTag(order.allocations.length)
+                              : t.partner.orders.singleTag}{' '}
                             · {order.port}
                           </p>
                         </td>
@@ -303,14 +313,12 @@ export function PartnerOverviewView({
           )}
         </div>
 
-        {/* Checklist Kesiapan */}
+        {/* Readiness Checklist */}
         <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-4">
           <h2 className="font-display text-base font-bold text-slate-900">
-            Kesiapan Operasional
+            {t.partner.overview.readinessTitle}
           </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Tindakan cepat agar stok tetap prioritas pada mesin pencocokan RFQ.
-          </p>
+          <p className="mt-1 text-xs text-slate-500">{t.partner.overview.readinessSubtitle}</p>
 
           <ul className="mt-4 divide-y divide-slate-100 text-sm">
             <li className="flex items-start gap-3 py-3">
@@ -323,18 +331,16 @@ export function PartnerOverviewView({
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-slate-900 tabular-nums">
                   {summary.lowStockCount > 0
-                    ? `${summary.lowStockCount} slot gudang stok menipis`
-                    : 'Seluruh kapasitas stok aman'}
+                    ? t.partner.overview.stockLowWarning(summary.lowStockCount)
+                    : t.partner.overview.stockHealthy(summary.totalWarehouseSlots)}
                 </p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Gudang dengan kapasitas ≤ 15 Ton disarankan segera diisi ulang.
-                </p>
+                <p className="mt-0.5 text-xs text-slate-500">{t.partner.overview.stockLowDesc}</p>
                 <button
                   type="button"
                   onClick={() => onNavigateTab('inventory')}
                   className="mt-1.5 cursor-pointer text-xs font-semibold text-indo-red hover:underline"
                 >
-                  Perbarui Stok →
+                  {t.partner.overview.checkStockBtn}
                 </button>
               </div>
             </li>
@@ -349,18 +355,18 @@ export function PartnerOverviewView({
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-slate-900 tabular-nums">
                   {pendingDocsCount > 0
-                    ? `${pendingDocsCount} dokumen KYB perlu tindak lanjut`
-                    : 'Seluruh berkas KYB terverifikasi'}
+                    ? t.partner.overview.kybPendingNote(pendingDocsCount)
+                    : t.partner.overview.kybAllVerified}
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Menjaga status Tier A dan bobot kepatuhan legalitas 30%.
+                  {t.partner.overview.kybVerifiedNote(verifiedDocsCount, kybDocs.length)}
                 </p>
                 <button
                   type="button"
                   onClick={() => onNavigateTab('kyb')}
                   className="mt-1.5 cursor-pointer text-xs font-semibold text-indo-red hover:underline"
                 >
-                  Buka Dokumen KYB →
+                  {t.partner.overview.openKybBtn}
                 </button>
               </div>
             </li>
@@ -368,17 +374,8 @@ export function PartnerOverviewView({
             <li className="flex items-start gap-3 py-3">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <p className="font-medium text-slate-900">Pencairan Escrow Otomatis</p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Dana ditransfer ke rekening escrow setelah Bill of Lading terverifikasi.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab('profile')}
-                  className="mt-1.5 cursor-pointer text-xs font-semibold text-indo-red hover:underline"
-                >
-                  Atur Rekening →
-                </button>
+                <p className="font-medium text-slate-900">{t.partner.overview.escrowTitle}</p>
+                <p className="mt-0.5 text-xs text-slate-500">{t.partner.overview.escrowDesc}</p>
               </div>
             </li>
 
@@ -387,10 +384,7 @@ export function PartnerOverviewView({
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-slate-900 tabular-nums">
-                    {summary.completedOrders} pengiriman selesai
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Riwayat tepat waktu meningkatkan skor kepercayaan Anda.
+                    {t.partner.orders.escrowReleased}: {summary.completedOrders}
                   </p>
                 </div>
               </li>
@@ -399,23 +393,21 @@ export function PartnerOverviewView({
         </div>
       </div>
 
-      {/* Ringkasan Gudang Komoditas */}
+      {/* Commodity Spotlight */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-base font-bold text-slate-900">
-              Sorotan Kapasitas Komoditas
+              {t.partner.inventory.title}
             </h2>
-            <p className="text-xs text-slate-500">
-              Perubahan stok dan harga FOB langsung tersinkronisasi ke katalog publik &amp; Buyer Console.
-            </p>
+            <p className="text-xs text-slate-500">{t.partner.inventory.subtitle}</p>
           </div>
           <button
             type="button"
             onClick={() => onNavigateTab('inventory')}
             className="cursor-pointer whitespace-nowrap text-xs font-semibold text-indo-red hover:underline"
           >
-            Semua Gudang ({summary.totalWarehouseSlots}) →
+            {t.partner.overview.manageStockBtn} ({summary.totalWarehouseSlots}) →
           </button>
         </div>
 
@@ -437,7 +429,8 @@ export function PartnerOverviewView({
                 </div>
                 <div className="flex flex-1 flex-col p-4">
                   <p className="text-[11px] font-medium text-slate-500">
-                    {item.category} · HS {item.hsCode} · {item.suppliers.length} gudang
+                    {translateCategory(item.category, locale)} · HS {item.hsCode} ·{' '}
+                    {t.partner.inventory.warehouseCount(item.suppliers.length)}
                   </p>
                   <h3 className="mt-1 font-display text-sm font-bold text-slate-900">
                     {item.name}
@@ -445,10 +438,13 @@ export function PartnerOverviewView({
                   <div className="mt-2 flex items-baseline justify-between gap-2">
                     <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
                       {formatUsd(item.priceFobPerTon)}
-                      <span className="font-sans text-xs font-normal text-slate-500"> / Ton</span>
+                      <span className="font-sans text-xs font-normal text-slate-500">
+                        {' '}
+                        {t.catalog.perTonFob}
+                      </span>
                     </span>
                     <span className="font-mono text-xs font-semibold text-emerald-700 tabular-nums">
-                      Stok {stock} T
+                      {stock} T
                     </span>
                   </div>
                   <button
@@ -456,7 +452,7 @@ export function PartnerOverviewView({
                     onClick={() => onNavigateTab('inventory')}
                     className="mt-4 min-h-[38px] w-full cursor-pointer whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 transition-colors hover:border-slate-900 hover:bg-slate-900 hover:text-white"
                   >
-                    Atur Stok &amp; Harga
+                    {t.partner.overview.manageStockBtn}
                   </button>
                 </div>
               </div>

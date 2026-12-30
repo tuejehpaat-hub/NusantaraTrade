@@ -19,6 +19,8 @@ import {
   flattenSupplierInventory,
   LOW_STOCK_THRESHOLD_TON,
 } from '../../utils/partnerConsole';
+import { translateCategory } from '../../utils/i18n';
+import { useI18n } from '../../context/I18nContext';
 
 interface PartnerInventoryViewProps {
   commodities: Commodity[];
@@ -50,6 +52,7 @@ export function PartnerInventoryView({
   onUpdateSlot,
   onAddSlot,
 }: PartnerInventoryViewProps) {
+  const { locale, t } = useI18n();
   const [category, setCategory] = useState<CommodityCategory>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
   const [editingKey, setEditingKey] = useState<string | null>(null);
@@ -130,11 +133,10 @@ export function PartnerInventoryView({
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900">
-            Produk &amp; Stok Gudang
+            {t.partner.inventory.title}
           </h1>
           <p className="mt-1 text-sm text-slate-600 tabular-nums">
-            {filteredRows.length} dari {allRows.length} slot gudang aktif. Setiap perubahan langsung
-            memperbarui katalog publik dan hasil pencocokan RFQ pembeli.
+            {t.partner.inventory.subtitle}
           </p>
         </div>
 
@@ -144,7 +146,7 @@ export function PartnerInventoryView({
           className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-indo-red px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indo-red-dark"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Tambah Stok Gudang</span>
+          <span>{t.partner.inventory.addBatchBtn}</span>
         </button>
       </div>
 
@@ -152,7 +154,7 @@ export function PartnerInventoryView({
       <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:flex-row md:items-center">
         <div className="relative flex-1 md:max-w-sm">
           <label htmlFor="partner-inventory-search" className="sr-only">
-            Cari komoditas, HS code, ID pemasok, atau wilayah
+            {t.partner.inventory.searchPlaceholder}
           </label>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -163,14 +165,14 @@ export function PartnerInventoryView({
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari komoditas, ID gudang, atau sentra..."
+            placeholder={t.partner.inventory.searchPlaceholder}
             className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
           />
         </div>
 
         <div
           role="group"
-          aria-label="Filter kategori inventaris"
+          aria-label={t.partner.inventory.categoryFilterAria}
           className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1"
         >
           {CATEGORIES.map((cat) => {
@@ -187,12 +189,18 @@ export function PartnerInventoryView({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {cat}
+                {translateCategory(cat, locale)}
               </button>
             );
           })}
         </div>
       </div>
+
+      {isAuditor && (
+        <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
+          {t.partner.inventory.auditorNotice}
+        </div>
+      )}
 
       {editError && (
         <p
@@ -209,23 +217,21 @@ export function PartnerInventoryView({
           <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
             <Warehouse className="h-9 w-9 text-slate-300" aria-hidden="true" />
             <h2 className="mt-3 font-display text-base font-bold text-slate-900">
-              Slot gudang tidak ditemukan
+              {t.catalog.emptyTitle}
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Ubah kata kunci pencarian atau pilih kategori lain.
-            </p>
+            <p className="mt-1 text-sm text-slate-500">{t.catalog.emptyDesc}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-500">
-                  <th className="px-5 py-3">Komoditas</th>
-                  <th className="px-4 py-3">ID &amp; Sentra Gudang</th>
-                  <th className="px-4 py-3 text-right">Skor</th>
-                  <th className="px-4 py-3 text-right">Stok (Ton)</th>
-                  <th className="px-4 py-3 text-right">Harga FOB / Ton</th>
-                  <th className="px-5 py-3 text-right">Aksi</th>
+                  <th className="px-5 py-3">{t.buyer.overview.colCommodity}</th>
+                  <th className="px-4 py-3">{t.partner.inventory.colSupplier}</th>
+                  <th className="px-4 py-3 text-right">{t.partner.inventory.colScore}</th>
+                  <th className="px-4 py-3 text-right">{t.partner.inventory.colStock}</th>
+                  <th className="px-4 py-3 text-right">{t.partner.inventory.colFob}</th>
+                  <th className="px-5 py-3 text-right">{t.partner.inventory.colAction}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -242,14 +248,15 @@ export function PartnerInventoryView({
                             src={row.imageUrl}
                             alt={row.imageAlt}
                             referrerPolicy="no-referrer"
-                            className="h-10 w-12 shrink-0 rounded-md object-cover bg-slate-100"
+                            className="h-10 w-12 shrink-0 rounded-md bg-slate-100 object-cover"
                           />
                           <div className="min-w-0">
                             <p className="truncate font-semibold text-slate-900">
                               {row.commodityName}
                             </p>
                             <p className="text-[11px] text-slate-500 tabular-nums">
-                              {row.category} · HS {row.hsCode} · MOQ {row.moq}T
+                              {translateCategory(row.category, locale)} · HS {row.hsCode} · MOQ{' '}
+                              {row.moq}T
                             </p>
                           </div>
                         </div>
@@ -272,7 +279,7 @@ export function PartnerInventoryView({
                             type="number"
                             min={0}
                             max={5000}
-                            aria-label={`Edit stok Ton untuk ${row.supplierId}`}
+                            aria-label={`${t.partner.inventory.colStock} ${row.supplierId}`}
                             value={editCap}
                             onChange={(e) => setEditCap(e.target.value)}
                             className="ml-auto block w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-right font-mono text-xs text-slate-900 tabular-nums focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
@@ -291,10 +298,14 @@ export function PartnerInventoryView({
                               {row.maxCap} T
                             </span>
                             {row.maxCap === 0 && (
-                              <p className="text-[11px] text-rose-600">Habis</p>
+                              <p className="text-[11px] text-rose-600">
+                                {t.partner.inventory.statusEmpty}
+                              </p>
                             )}
                             {row.maxCap > 0 && isLow && (
-                              <p className="text-[11px] text-amber-600">Menipis</p>
+                              <p className="text-[11px] text-amber-600">
+                                {t.partner.inventory.statusLow}
+                              </p>
                             )}
                           </div>
                         )}
@@ -306,7 +317,7 @@ export function PartnerInventoryView({
                             type="number"
                             min={1}
                             max={250000}
-                            aria-label={`Edit harga FOB USD untuk ${row.supplierId}`}
+                            aria-label={`${t.partner.inventory.colFob} ${row.supplierId}`}
                             value={editPrice}
                             onChange={(e) => setEditPrice(e.target.value)}
                             className="ml-auto block w-28 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-right font-mono text-xs text-slate-900 tabular-nums focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
@@ -324,16 +335,16 @@ export function PartnerInventoryView({
                             <button
                               type="button"
                               onClick={() => saveEdit(row.commodityId, row.supplierId)}
-                              aria-label={`Simpan perubahan ${row.supplierId}`}
+                              aria-label={`${t.partner.inventory.saveBtn} ${row.supplierId}`}
                               className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg bg-indo-red px-2.5 text-xs font-semibold text-white transition-colors hover:bg-indo-red-dark"
                             >
                               <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Simpan</span>
+                              <span>{t.partner.inventory.saveBtn}</span>
                             </button>
                             <button
                               type="button"
                               onClick={cancelEdit}
-                              aria-label="Batal edit"
+                              aria-label={t.partner.inventory.cancelBtn}
                               className="inline-flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
                             >
                               <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -345,11 +356,11 @@ export function PartnerInventoryView({
                             onClick={() =>
                               startEdit(row.commodityId, row.supplierId, row.maxCap, row.pricePerTon)
                             }
-                            aria-label={`Ubah stok dan harga ${row.commodityName} ${row.supplierId}`}
+                            aria-label={`${t.partner.inventory.editBtn} ${row.commodityName} ${row.supplierId}`}
                             className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-900 hover:text-slate-900"
                           >
                             <Pencil className="h-3 w-3" aria-hidden="true" />
-                            <span>{isAuditor ? 'Koreksi Audit' : 'Ubah'}</span>
+                            <span>{t.partner.inventory.editBtn}</span>
                           </button>
                         )}
                       </td>
@@ -380,18 +391,16 @@ export function PartnerInventoryView({
             <button
               type="button"
               onClick={() => setAddModalOpen(false)}
-              aria-label="Tutup modal tambah gudang"
+              aria-label={t.partner.inventory.cancelBtn}
               className="absolute right-4 top-4 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
 
             <h2 id="add-slot-title" className="font-display text-lg font-extrabold text-slate-900">
-              Tambah Pasokan Gudang Baru
+              {t.partner.inventory.addModalTitle}
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Batch gudang terverifikasi baru akan otomatis masuk ke kolam pencocokan RFQ.
-            </p>
+            <p className="mt-1 text-xs text-slate-500">{t.partner.inventory.addModalSubtitle}</p>
 
             <form onSubmit={handleAddSubmit} className="mt-5 space-y-4" noValidate>
               <div>
@@ -399,7 +408,7 @@ export function PartnerInventoryView({
                   htmlFor="slot-commodity"
                   className="mb-1 block text-xs font-bold text-slate-700"
                 >
-                  Komoditas Ekspor
+                  {t.partner.inventory.commodityLabel}
                 </label>
                 <div className="relative">
                   <select
@@ -431,7 +440,7 @@ export function PartnerInventoryView({
                   htmlFor="slot-region"
                   className="mb-1 block text-xs font-bold text-slate-700"
                 >
-                  Wilayah Sentra Gudang
+                  {t.partner.inventory.regionLabel}
                 </label>
                 <div className="relative">
                   <select
@@ -459,7 +468,7 @@ export function PartnerInventoryView({
                     htmlFor="slot-cap"
                     className="mb-1 block text-xs font-bold text-slate-700"
                   >
-                    Kapasitas (Ton)
+                    {t.partner.inventory.capacityLabel}
                   </label>
                   <input
                     id="slot-cap"
@@ -476,7 +485,7 @@ export function PartnerInventoryView({
                     htmlFor="slot-price"
                     className="mb-1 block text-xs font-bold text-slate-700"
                   >
-                    Harga FOB (USD/T)
+                    {t.partner.inventory.priceLabel}
                   </label>
                   <input
                     id="slot-price"
@@ -501,14 +510,14 @@ export function PartnerInventoryView({
                   type="submit"
                   className="min-h-[42px] flex-1 cursor-pointer rounded-lg bg-indo-red px-4 text-sm font-bold text-white transition-colors hover:bg-indo-red-dark"
                 >
-                  Simpan Gudang Baru
+                  {t.partner.inventory.addSubmitBtn}
                 </button>
                 <button
                   type="button"
                   onClick={() => setAddModalOpen(false)}
                   className="min-h-[42px] cursor-pointer rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  Batal
+                  {t.partner.inventory.cancelBtn}
                 </button>
               </div>
             </form>

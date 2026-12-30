@@ -16,6 +16,8 @@ import {
   type CommodityCategory,
 } from '../data/commodities';
 import { getCommodityAvailableStock, type SearchMode } from '../utils/matching';
+import { translateCategory } from '../utils/i18n';
+import { useI18n } from '../context/I18nContext';
 
 interface HeroSectionProps {
   commodities: Commodity[];
@@ -53,6 +55,8 @@ export function HeroSection({
   onSelectCategory,
   onStartRfq,
 }: HeroSectionProps) {
+  const { locale, t } = useI18n();
+
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     onSearchSubmit();
@@ -62,24 +66,27 @@ export function HeroSection({
 
   const metrics = [
     {
-      label: 'Pemasok Terverifikasi',
-      value: '1.428',
-      note: '100% lulus audit KYB',
+      label: t.hero.metrics.suppliersLabel,
+      value: '1,428'.replace(',', locale === 'id' ? '.' : ','),
+      note: t.hero.metrics.suppliersNote,
     },
     {
-      label: 'Stok Katalog Aktif',
-      value: `${totalAvailableStock} Ton`,
-      note: lockedContractsCount > 0 ? `${lockedContractsCount} kontrak dikunci` : 'Tersinkronisasi hari ini',
+      label: t.hero.metrics.stockLabel,
+      value: `${totalAvailableStock} ${t.hero.tonUnit}`,
+      note:
+        lockedContractsCount > 0
+          ? t.hero.metrics.stockLocked(lockedContractsCount)
+          : t.hero.metrics.stockSynced,
     },
     {
-      label: 'Rata-rata Kepatuhan',
-      value: '94,2/100',
-      note: 'Standar prioritas Tier A',
+      label: t.hero.metrics.complianceLabel,
+      value: locale === 'id' ? '94,2/100' : '94.2/100',
+      note: t.hero.metrics.complianceNote,
     },
     {
-      label: 'Nilai Escrow Aman',
-      value: 'Rp 2,1T',
-      note: '0% sengketa gagal bayar',
+      label: t.hero.metrics.escrowLabel,
+      value: locale === 'id' ? 'Rp 2,1T' : '$135M',
+      note: t.hero.metrics.escrowNote,
     },
   ];
 
@@ -88,13 +95,13 @@ export function HeroSection({
       id="beranda"
       className="scroll-mt-20 border-b border-slate-200 bg-indo-surface"
     >
-      {/* Band 1: Integrated Alibaba-style Marketplace Search */}
+      {/* Band 1: Integrated Marketplace Search */}
       <div className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-4xl">
             <div
               role="group"
-              aria-label="Mode pencarian marketplace"
+              aria-label={t.hero.searchModeAria}
               className="mb-3 flex items-center gap-6 text-sm"
             >
               <button
@@ -107,7 +114,7 @@ export function HeroSection({
                     : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
-                Produk Komoditas
+                {t.hero.tabProducts}
               </button>
               <button
                 type="button"
@@ -119,7 +126,7 @@ export function HeroSection({
                     : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
-                Pemasok Terverifikasi
+                {t.hero.tabSuppliers}
               </button>
             </div>
 
@@ -130,8 +137,8 @@ export function HeroSection({
               <div className="relative flex-1">
                 <label htmlFor="hero-search" className="sr-only">
                   {searchMode === 'products'
-                    ? 'Cari komoditas, sertifikasi, atau HS code'
-                    : 'Cari sentra wilayah, pelabuhan muat, atau kode pemasok'}
+                    ? t.hero.searchAriaProducts
+                    : t.hero.searchAriaSuppliers}
                 </label>
                 <Search
                   className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -144,8 +151,8 @@ export function HeroSection({
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder={
                     searchMode === 'products'
-                      ? 'Cari komoditas, sertifikasi, atau HS code...'
-                      : 'Cari wilayah, pelabuhan muat, atau ID pemasok...'
+                      ? t.hero.searchPlaceholderProducts
+                      : t.hero.searchPlaceholderSuppliers
                   }
                   className="min-h-[42px] w-full rounded-lg bg-transparent pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
                 />
@@ -156,12 +163,12 @@ export function HeroSection({
                 className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-indo-red px-7 py-2 text-sm font-bold text-white transition-colors hover:bg-indo-red-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indo-red/40"
               >
                 <Search className="h-4 w-4" aria-hidden="true" />
-                <span>Cari</span>
+                <span>{t.hero.searchBtn}</span>
               </button>
             </form>
 
             <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-              <span className="font-medium text-slate-600">Pencarian populer:</span>
+              <span className="font-medium text-slate-600">{t.hero.popularSearches}</span>
               {QUICK_SEARCH_TERMS.map((term) => (
                 <button
                   key={term}
@@ -177,17 +184,17 @@ export function HeroSection({
         </div>
       </div>
 
-      {/* Band 2: Asymmetric Marketplace Split (Sidebar Categories + Hero Spotlight) */}
+      {/* Band 2: Asymmetric Marketplace Split */}
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 md:py-8 lg:px-8">
         <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
           {/* Left Category Sidebar */}
           <aside
-            aria-label="Kategori komoditas"
+            aria-label={t.hero.categoriesAria}
             className="order-2 flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 lg:order-1 lg:col-span-3"
           >
             <div>
               <h2 className="px-2.5 pb-2.5 font-display text-sm font-bold text-slate-900">
-                Kategori Ekspor
+                {t.hero.categoriesTitle}
               </h2>
               <ul className="space-y-1">
                 {CATEGORIES.map((category) => {
@@ -220,7 +227,7 @@ export function HeroSection({
                             }`}
                             aria-hidden="true"
                           />
-                          <span className="truncate">{category}</span>
+                          <span className="truncate">{translateCategory(category, locale)}</span>
                         </span>
                         <span className="flex shrink-0 items-center gap-1 font-mono text-[11px] text-slate-400 tabular-nums">
                           <span>{categoryStock}T</span>
@@ -236,28 +243,23 @@ export function HeroSection({
             <div className="mt-4 border-t border-slate-100 px-2.5 pt-3.5 text-xs text-slate-600">
               <p className="flex items-center gap-1.5 font-semibold text-emerald-700">
                 <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Perlindungan Escrow Aktif</span>
+                <span>{t.hero.escrowTitle}</span>
               </p>
-              <p className="mt-1 leading-relaxed text-slate-500">
-                Dana dikunci hingga inspeksi mutu, PEB, dan Bill of Lading terverifikasi.
-              </p>
+              <p className="mt-1 leading-relaxed text-slate-500">{t.hero.escrowDesc}</p>
             </div>
           </aside>
 
           {/* Right Spotlight Banner */}
           <div className="order-1 grid grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 bg-white lg:order-2 lg:col-span-9 lg:grid-cols-12">
             <div className="flex flex-col justify-center space-y-5 p-6 sm:p-8 lg:col-span-7 lg:p-10">
-              <p className="text-xs font-semibold text-indo-red">
-                Agregator Ekspor B2B Nasional Terverifikasi
-              </p>
+              <p className="text-xs font-semibold text-indo-red">{t.hero.eyebrow}</p>
               <h1 className="font-display text-3xl font-extrabold leading-[1.15] tracking-tight text-slate-900 sm:text-4xl">
-                Sumber Komoditas Unggulan{' '}
-                <span className="text-indo-red">Indonesia</span> Langsung dari Gudang Terverifikasi
+                {t.hero.titlePrefix}
+                <span className="text-indo-red">{t.hero.titleHighlight}</span>
+                {t.hero.titleSuffix}
               </h1>
               <p className="max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
-                Bandingkan harga FOB, cek ketersediaan stok real-time lintas sentra produksi,
-                dan gabungkan pasokan otomatis lewat skema <em>split-order</em> dengan jaminan
-                pembayaran <em>escrow</em>.
+                {t.hero.subtitle} <em>{t.hero.subtitleSplit}</em> {t.hero.subtitleEscrow}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -265,20 +267,20 @@ export function HeroSection({
                   href="#katalog"
                   className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-lg bg-indo-red px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-indo-red-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indo-red/40"
                 >
-                  <span>Jelajahi Katalog Produk</span>
+                  <span>{t.hero.ctaCatalog}</span>
                 </a>
                 <button
                   type="button"
                   onClick={onStartRfq}
                   className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:border-indo-red hover:text-indo-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indo-red/40"
                 >
-                  <span>Ajukan RFQ Otomatis</span>
+                  <span>{t.hero.ctaRfq}</span>
                   <ArrowRight className="h-4 w-4 text-indo-red" aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            {/* Right Visual Collage of Real Studio Commodity Photos */}
+            {/* Right Visual Collage */}
             <div className="grid min-w-0 grid-cols-2 gap-px bg-slate-200 lg:col-span-5">
               {featuredImages[0] && (
                 <div className="relative col-span-2 min-w-0 aspect-[16/9] overflow-hidden bg-slate-100 lg:aspect-auto lg:h-full">
@@ -291,13 +293,16 @@ export function HeroSection({
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/75 via-slate-950/30 to-transparent px-4 pb-3 pt-8">
                     <p className="text-xs font-semibold text-white">{featuredImages[0].name}</p>
                     <p className="font-mono text-[11px] text-slate-200 tabular-nums">
-                      HS {featuredImages[0].hsCode} · MOQ {featuredImages[0].moq} Ton
+                      HS {featuredImages[0].hsCode} · MOQ {featuredImages[0].moq} {t.hero.tonUnit}
                     </p>
                   </div>
                 </div>
               )}
               {featuredImages.slice(1, 3).map((item) => (
-                <div key={item.id} className="relative min-w-0 aspect-[4/3] overflow-hidden bg-slate-100 lg:aspect-auto lg:h-full lg:min-h-[140px]">
+                <div
+                  key={item.id}
+                  className="relative min-w-0 aspect-[4/3] overflow-hidden bg-slate-100 lg:aspect-auto lg:h-full lg:min-h-[140px]"
+                >
                   <img
                     src={item.imageUrl}
                     alt={item.imageAlt}

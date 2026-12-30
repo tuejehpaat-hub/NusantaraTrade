@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import type { Commodity } from '../data/commodities';
 import { formatUsd, getCommodityAvailableStock } from '../utils/matching';
+import { translateCategory } from '../utils/i18n';
+import { useI18n } from '../context/I18nContext';
 
 interface ProductDetailModalProps {
   commodity: Commodity | null;
@@ -21,6 +23,7 @@ export function ProductDetailModal({
   onRequestRfq,
 }: ProductDetailModalProps) {
   const [imageError, setImageError] = useState(false);
+  const { locale, t } = useI18n();
 
   useEffect(() => {
     setImageError(false);
@@ -57,7 +60,7 @@ export function ProductDetailModal({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Tutup detail komoditas"
+          aria-label={t.detailModal.closeAria}
           className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white/95 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
         >
           <X className="h-5 w-5" aria-hidden="true" />
@@ -85,17 +88,17 @@ export function ProductDetailModal({
 
             <div className="mt-5 space-y-3 text-xs">
               <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
-                <span className="text-slate-500">HS Code</span>
+                <span className="text-slate-500">{t.detailModal.hsCode}</span>
                 <span className="font-mono font-semibold text-slate-900 tabular-nums">
                   {commodity.hsCode}
                 </span>
               </div>
               <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
-                <span className="text-slate-500">Masa Berlaku COA</span>
+                <span className="text-slate-500">{t.detailModal.coaValid}</span>
                 <span className="font-semibold text-slate-900">{commodity.coaValidUntil}</span>
               </div>
               <div className="pt-1">
-                <p className="mb-2 font-semibold text-slate-700">Sertifikasi Terverifikasi</p>
+                <p className="mb-2 font-semibold text-slate-700">{t.detailModal.certifications}</p>
                 <ul className="space-y-1.5 text-slate-600">
                   {commodity.certs.map((cert) => (
                     <li key={cert} className="flex items-center gap-2">
@@ -115,7 +118,8 @@ export function ProductDetailModal({
           <div className="flex flex-col justify-between p-6 sm:p-8 md:col-span-7">
             <div>
               <p className="text-xs font-semibold text-indo-red">
-                {commodity.category} · {commodity.tier} (Skor {commodity.trustScore}/100)
+                {translateCategory(commodity.category, locale)} · {commodity.tier} (
+                {t.detailModal.scoreLabel} {commodity.trustScore}/100)
               </p>
               <h2
                 id="product-detail-title"
@@ -128,33 +132,34 @@ export function ProductDetailModal({
                 <span className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
                   {formatUsd(commodity.priceFobPerTon)}
                   <span className="ml-1.5 font-sans text-sm font-normal text-slate-500">
-                    / Ton FOB
+                    {t.catalog.perTonFob}
                   </span>
                 </span>
                 <span className="text-xs font-medium text-slate-600 tabular-nums">
-                  MOQ {commodity.moq} Ton · Stok {availableStock} Ton
+                  MOQ {commodity.moq} {t.hero.tonUnit} · {t.catalog.stockLabel} {availableStock}{' '}
+                  {t.hero.tonUnit}
                 </span>
               </div>
 
               <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-xs sm:grid-cols-2">
                 <div>
-                  <dt className="text-slate-500">Grade / Mutu</dt>
+                  <dt className="text-slate-500">{t.detailModal.gradeLabel}</dt>
                   <dd className="mt-0.5 font-semibold text-slate-900">{commodity.grade}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500">Kadar Air</dt>
+                  <dt className="text-slate-500">{t.detailModal.moistureLabel}</dt>
                   <dd className="mt-0.5 font-semibold text-slate-900">{commodity.moisture}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500">Kemasan Ekspor</dt>
+                  <dt className="text-slate-500">{t.detailModal.packagingLabel}</dt>
                   <dd className="mt-0.5 font-semibold text-slate-900">{commodity.packaging}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500">Estimasi Lead Time</dt>
+                  <dt className="text-slate-500">{t.detailModal.leadTimeLabel}</dt>
                   <dd className="mt-0.5 font-semibold text-slate-900">{commodity.leadTimeDays}</dd>
                 </div>
                 <div className="sm:col-span-2">
-                  <dt className="text-slate-500">Pelabuhan Muat Utama</dt>
+                  <dt className="text-slate-500">{t.detailModal.loadingPortLabel}</dt>
                   <dd className="mt-0.5 font-semibold text-slate-900">{commodity.loadingPort}</dd>
                 </div>
               </dl>
@@ -163,23 +168,26 @@ export function ProductDetailModal({
               <div className="mt-6">
                 <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold text-slate-900">
                   <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                  <span>Distribusi Gudang Pemasok Terverifikasi</span>
+                  <span>{t.detailModal.warehousesHeading}</span>
                 </h3>
                 <div className="overflow-x-auto rounded-xl border border-slate-200">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead className="bg-slate-50 text-slate-500">
                       <tr>
-                        <th className="px-3 py-2 font-semibold">Kode Pemasok</th>
-                        <th className="px-3 py-2 font-semibold">Wilayah</th>
-                        <th className="px-3 py-2 text-right font-semibold">Stok</th>
-                        <th className="px-3 py-2 text-right font-semibold">FOB/Ton</th>
+                        <th className="px-3 py-2 font-semibold">{t.detailModal.colSupplier}</th>
+                        <th className="px-3 py-2 font-semibold">{t.detailModal.colRegion}</th>
+                        <th className="px-3 py-2 text-right font-semibold">{t.detailModal.colStock}</th>
+                        <th className="px-3 py-2 text-right font-semibold">{t.detailModal.colFob}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {commodity.suppliers.map((sup) => (
                         <tr key={sup.id}>
                           <td className="px-3 py-2 font-mono font-medium text-slate-900 tabular-nums">
-                            #{sup.id} · <span className="font-sans text-emerald-700">Skor {sup.score}</span>
+                            #{sup.id} ·{' '}
+                            <span className="font-sans text-emerald-700">
+                              {t.detailModal.scoreLabel} {sup.score}
+                            </span>
                           </td>
                           <td className="px-3 py-2 text-slate-600">{sup.region}</td>
                           <td className="px-3 py-2 text-right font-mono font-semibold text-slate-900 tabular-nums">
@@ -207,7 +215,9 @@ export function ProductDetailModal({
                     : 'cursor-pointer bg-indo-red text-white hover:bg-indo-red-dark'
                 }`}
               >
-                <span>{isOutOfStock ? 'Stok Terkunci Habis' : 'Cocokkan Volume di RFQ'}</span>
+                <span>
+                  {isOutOfStock ? t.detailModal.outOfStockBtn : t.detailModal.matchRfqBtn}
+                </span>
                 {!isOutOfStock && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
               </button>
               <button
@@ -215,7 +225,7 @@ export function ProductDetailModal({
                 onClick={onClose}
                 className="min-h-[44px] cursor-pointer rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
               >
-                Tutup
+                {t.detailModal.closeBtn}
               </button>
             </div>
           </div>

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { CheckCircle2, ChevronDown, ShieldCheck } from 'lucide-react';
 import type { PartnerProfile } from '../../utils/partnerConsole';
 import { validatePartnerProfile } from '../../utils/partnerConsole';
+import { useI18n } from '../../context/I18nContext';
 
 interface PartnerProfileViewProps {
   profile: PartnerProfile;
@@ -22,6 +23,7 @@ export function PartnerProfileView({
   partnerEmail,
   onSaveProfile,
 }: PartnerProfileViewProps) {
+  const { t } = useI18n();
   const [form, setForm] = useState<PartnerProfile>(profile);
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -51,12 +53,9 @@ export function PartnerProfileView({
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900">
-          Profil Usaha &amp; Rekening Escrow
+          {t.partner.profile.title}
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Data identitas eksportir dan rekening pencairan dana otomatis setelah pengapalan
-          terverifikasi.
-        </p>
+        <p className="mt-1 text-sm text-slate-600">{t.partner.profile.subtitle}</p>
       </div>
 
       <form
@@ -67,9 +66,11 @@ export function PartnerProfileView({
         <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-8">
           <div className="border-b border-slate-100 pb-3">
             <h2 className="font-display text-base font-bold text-slate-900">
-              Identitas Perusahaan Mitra
+              {t.partner.profile.companySectionTitle}
             </h2>
-            <p className="text-xs text-slate-500">Email login aktif: {partnerEmail}</p>
+            <p className="text-xs text-slate-500">
+              {t.partner.profile.picEmailLabel}: {partnerEmail}
+            </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -78,7 +79,7 @@ export function PartnerProfileView({
                 htmlFor="partner-company-name"
                 className="mb-1 block text-xs font-bold text-slate-700"
               >
-                Nama Perusahaan
+                {t.partner.profile.companyNameLabel}
               </label>
               <input
                 id="partner-company-name"
@@ -97,7 +98,7 @@ export function PartnerProfileView({
                 htmlFor="partner-nib"
                 className="mb-1 block text-xs font-bold text-slate-700"
               >
-                Nomor Induk Berusaha (NIB)
+                {t.partner.profile.nibLabel}
               </label>
               <input
                 id="partner-nib"
@@ -116,7 +117,7 @@ export function PartnerProfileView({
                 htmlFor="partner-region"
                 className="mb-1 block text-xs font-bold text-slate-700"
               >
-                Wilayah Sentra Utama
+                {t.partner.inventory.regionLabel}
               </label>
               <div className="relative">
                 <select
@@ -146,7 +147,7 @@ export function PartnerProfileView({
                 htmlFor="partner-port"
                 className="mb-1 block text-xs font-bold text-slate-700"
               >
-                Pelabuhan Muat Utama
+                {t.partner.profile.portLabel}
               </label>
               <input
                 id="partner-port"
@@ -163,11 +164,9 @@ export function PartnerProfileView({
 
           <div className="border-t border-slate-100 pt-5">
             <h2 className="font-display text-base font-bold text-slate-900">
-              Rekening Pencairan Escrow
+              {t.partner.profile.escrowSectionTitle}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Hanya dipakai untuk simulasi alur pencairan dana ekspor pada perangkat ini.
-            </p>
+            <p className="mt-0.5 text-xs text-slate-500">{t.partner.profile.escrowNote}</p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -176,7 +175,7 @@ export function PartnerProfileView({
                 htmlFor="partner-bank"
                 className="mb-1 block text-xs font-bold text-slate-700"
               >
-                Bank Tujuan
+                {t.partner.profile.bankNameLabel}
               </label>
               <input
                 id="partner-bank"
@@ -195,7 +194,7 @@ export function PartnerProfileView({
                 htmlFor="partner-account"
                 className="mb-1 block text-xs font-bold text-slate-700"
               >
-                Nomor Rekening
+                {t.partner.profile.accountNumberLabel}
               </label>
               <input
                 id="partner-account"
@@ -214,7 +213,7 @@ export function PartnerProfileView({
                 htmlFor="partner-holder"
                 className="mb-1 block text-xs font-bold text-slate-700"
               >
-                Nama Pemilik Rekening
+                {t.partner.profile.accountHolderLabel}
               </label>
               <input
                 id="partner-holder"
@@ -241,7 +240,7 @@ export function PartnerProfileView({
               className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700"
             >
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              <span>Profil &amp; rekening escrow berhasil diperbarui.</span>
+              <span>{t.partner.profile.savedNotice}</span>
             </p>
           )}
 
@@ -250,7 +249,7 @@ export function PartnerProfileView({
               type="submit"
               className="inline-flex min-h-[42px] cursor-pointer items-center justify-center rounded-lg bg-indo-red px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-indo-red-dark"
             >
-              Simpan Perubahan Profil
+              {t.partner.profile.saveBtn}
             </button>
           </div>
         </div>
@@ -261,25 +260,23 @@ export function PartnerProfileView({
             <div className="flex items-center gap-2 text-emerald-700">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
               <h3 className="font-display text-sm font-bold text-slate-900">
-                Keamanan Pencairan Escrow
+                {t.partner.overview.escrowTitle}
               </h3>
             </div>
             <p className="mt-2.5 text-xs leading-relaxed text-slate-600">
-              Dana pembeli ditahan oleh rekening penampungan escrow NusantaraTrade dan baru
-              diteruskan otomatis ke rekening terdaftar setelah seluruh dokumen ekspor (PEB, COO,
-              dan Bill of Lading) disetujui.
+              {t.partner.overview.escrowDesc}
             </p>
             <dl className="mt-4 space-y-2.5 border-t border-slate-100 pt-4 text-xs">
               <div className="flex justify-between gap-2">
-                <dt className="text-slate-500">Status Mitra</dt>
-                <dd className="font-semibold text-emerald-700">Terverifikasi Tier A</dd>
+                <dt className="text-slate-500">{t.partner.kyb.trustScoreLabel}</dt>
+                <dd className="font-semibold text-emerald-700">{t.partner.kyb.tierLabel}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-slate-500">Siklus Pencairan</dt>
-                <dd className="font-semibold text-slate-900">H+2 setelah B/L valid</dd>
+                <dt className="text-slate-500">Settlement</dt>
+                <dd className="font-semibold text-slate-900">T+2 B/L Valid</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-slate-500">Mata Uang</dt>
+                <dt className="text-slate-500">Currency</dt>
                 <dd className="font-mono font-semibold text-slate-900">USD / IDR</dd>
               </div>
             </dl>

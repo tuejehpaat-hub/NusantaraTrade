@@ -18,6 +18,8 @@ import {
   type SearchMode,
   type SortOption,
 } from '../utils/matching';
+import { translateCategory } from '../utils/i18n';
+import { useI18n } from '../context/I18nContext';
 
 interface CatalogSectionProps {
   commodities: Commodity[];
@@ -71,6 +73,7 @@ export function CatalogSection({
   onQuickRfq,
   onResetFilters,
 }: CatalogSectionProps) {
+  const { locale, t } = useI18n();
   const hasActiveFilter = activeCategory !== 'Semua' || searchQuery.trim().length > 0;
 
   return (
@@ -81,13 +84,12 @@ export function CatalogSection({
       {/* Header Row */}
       <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <p className="text-xs font-semibold text-indo-red">Katalog Agregat Nasional</p>
+          <p className="text-xs font-semibold text-indo-red">{t.catalog.eyebrow}</p>
           <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-            Komoditas Ekspor Terverifikasi
+            {t.catalog.title}
           </h2>
           <p className="mt-1.5 text-sm text-slate-600 tabular-nums">
-            Menampilkan <strong className="text-slate-900">{commodities.length}</strong> dari{' '}
-            {totalCount} komoditas dengan stok gudang tersinkronisasi real-time.
+            {t.catalog.showingCount(commodities.length, totalCount)}
           </p>
         </div>
 
@@ -98,7 +100,7 @@ export function CatalogSection({
             className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-600"
           >
             <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-            <span>Urutkan</span>
+            <span>{t.catalog.sortLabel}</span>
           </label>
           <div className="relative">
             <select
@@ -107,11 +109,11 @@ export function CatalogSection({
               onChange={(e) => onSortChange(e.target.value as SortOption)}
               className="min-h-[40px] appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-3.5 pr-9 text-xs font-semibold text-slate-800 transition-colors focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
             >
-              <option value="recommended">Rekomendasi</option>
-              <option value="price-asc">Harga FOB Terendah</option>
-              <option value="price-desc">Harga FOB Tertinggi</option>
-              <option value="stock-desc">Stok Terbanyak</option>
-              <option value="score-desc">Trust Score Tertinggi</option>
+              <option value="recommended">{t.catalog.sortRecommended}</option>
+              <option value="price-asc">{t.catalog.sortPriceAsc}</option>
+              <option value="price-desc">{t.catalog.sortPriceDesc}</option>
+              <option value="stock-desc">{t.catalog.sortStockDesc}</option>
+              <option value="score-desc">{t.catalog.sortScoreDesc}</option>
             </select>
             <ChevronDown
               className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -125,7 +127,7 @@ export function CatalogSection({
       <div className="mb-7 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
         <div
           role="group"
-          aria-label="Filter kategori komoditas"
+          aria-label={t.catalog.categoryFilterAria}
           className="flex flex-wrap items-center gap-2"
         >
           {CATEGORIES.map((category) => {
@@ -142,7 +144,7 @@ export function CatalogSection({
                     : 'border border-slate-200 bg-white text-slate-700 hover:border-indo-red/50 hover:text-indo-red'
                 }`}
               >
-                {category}
+                {translateCategory(category, locale)}
               </button>
             );
           })}
@@ -152,7 +154,7 @@ export function CatalogSection({
           <div className="flex items-center gap-3 text-xs text-slate-600">
             {searchQuery.trim() && (
               <span>
-                Filter {searchMode === 'suppliers' ? 'pemasok' : 'produk'}:{' '}
+                {t.catalog.filterPrefix(searchMode)}{' '}
                 <strong className="text-slate-900">“{searchQuery.trim()}”</strong>
               </span>
             )}
@@ -162,7 +164,7 @@ export function CatalogSection({
               className="inline-flex cursor-pointer items-center gap-1 font-semibold text-indo-red transition-colors hover:text-indo-red-dark"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Reset Filter</span>
+              <span>{t.catalog.resetFilter}</span>
             </button>
           </div>
         )}
@@ -172,16 +174,14 @@ export function CatalogSection({
       {commodities.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center">
           <PackageX className="mx-auto mb-3 h-10 w-10 text-slate-300" aria-hidden="true" />
-          <h3 className="text-base font-bold text-slate-900">Komoditas tidak ditemukan</h3>
-          <p className="mt-1 text-sm text-slate-500">
-            Coba ubah kata kunci pencarian, mode pencarian, atau kategori yang dipilih.
-          </p>
+          <h3 className="text-base font-bold text-slate-900">{t.catalog.emptyTitle}</h3>
+          <p className="mt-1 text-sm text-slate-500">{t.catalog.emptyDesc}</p>
           <button
             type="button"
             onClick={onResetFilters}
             className="mt-5 inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-indo-red hover:text-indo-red"
           >
-            Reset Filter
+            {t.catalog.resetFilter}
           </button>
         </div>
       ) : (
@@ -200,22 +200,20 @@ export function CatalogSection({
                 data-testid={`commodity-card-${item.id}`}
                 className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-indo-red/40 hover:shadow-lg hover:shadow-slate-200/60"
               >
-                {/* Product Photography */}
                 <button
                   type="button"
                   onClick={() => onViewDetail(item)}
-                  aria-label={`Lihat detail ${item.name}`}
+                  aria-label={t.catalog.viewDetailAria(item.name)}
                   className="block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indo-red/50"
                 >
                   <CommodityImage commodity={item} />
                 </button>
 
-                {/* Alibaba-Style Commercial Content */}
                 <div className="flex flex-1 flex-col justify-between p-5">
                   <div>
                     <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
                       <span className="truncate">
-                        {item.category} · HS {item.hsCode}
+                        {translateCategory(item.category, locale)} · HS {item.hsCode}
                       </span>
                       <span className="shrink-0 font-semibold text-emerald-700 tabular-nums">
                         {item.tier} · {item.trustScore}
@@ -232,12 +230,11 @@ export function CatalogSection({
                       </button>
                     </h3>
 
-                    {/* Prominent FOB Pricing */}
                     <div className="mt-3 flex items-baseline gap-1.5">
                       <span className="font-mono text-xl font-semibold tracking-tight text-slate-900 tabular-nums">
                         {formatUsd(item.priceFobPerTon)}
                       </span>
-                      <span className="text-xs text-slate-500">/ Ton FOB</span>
+                      <span className="text-xs text-slate-500">{t.catalog.perTonFob}</span>
                     </div>
 
                     <p
@@ -245,19 +242,18 @@ export function CatalogSection({
                         isOutOfStock ? 'font-semibold text-rose-700' : 'text-slate-600'
                       }`}
                     >
-                      MOQ {item.moq} Ton ·{' '}
+                      MOQ {item.moq} {t.hero.tonUnit} ·{' '}
                       <strong className={isOutOfStock ? 'text-rose-700' : 'text-slate-900'}>
-                        Stok {availableStock} Ton
+                        {t.catalog.stockLabel} {availableStock} {t.hero.tonUnit}
                       </strong>{' '}
-                      · {activeSupplierCount} gudang aktif
+                      · {t.catalog.activeWarehouses(activeSupplierCount)}
                     </p>
 
                     <p className="mt-2 truncate text-xs text-slate-500">
-                      {item.certs.join(' · ')} · Air {item.moisture}
+                      {item.certs.join(' · ')} · {t.catalog.moistureLabel} {item.moisture}
                     </p>
                   </div>
 
-                  {/* Dual Aligned Actions */}
                   <div className="mt-5 grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-4">
                     <button
                       type="button"
@@ -265,7 +261,7 @@ export function CatalogSection({
                       className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 transition-colors hover:border-indo-red hover:text-indo-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indo-red/40"
                     >
                       <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Detail &amp; COA</span>
+                      <span>{t.catalog.detailCoaBtn}</span>
                     </button>
                     <button
                       type="button"
@@ -277,7 +273,7 @@ export function CatalogSection({
                           : 'cursor-pointer bg-slate-900 text-white hover:bg-indo-red'
                       }`}
                     >
-                      {isOutOfStock ? 'Stok Habis' : 'Minta RFQ'}
+                      {isOutOfStock ? t.catalog.outOfStockBtn : t.catalog.requestRfqBtn}
                     </button>
                   </div>
                 </div>

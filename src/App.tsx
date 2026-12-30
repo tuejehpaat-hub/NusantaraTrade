@@ -27,16 +27,16 @@ import {
   createSampleBuyerContracts,
   getContractStage,
   getNextContractStage,
-  getStageDefinition,
 } from './utils/buyerConsole';
 import {
   BUYER_ROLE,
-  getRfqAuthRedirectMessage,
   shouldRequireBuyerAuthForRfq,
   type PendingRfqIntent,
   type RegisteredAccount,
   type SessionInfo,
 } from './utils/auth';
+import { getLocalizedStage } from './utils/i18n';
+import { useI18n } from './context/I18nContext';
 import {
   addSupplierSlot,
   DEFAULT_KYB_DOCUMENTS,
@@ -117,6 +117,7 @@ function loadCommoditiesWithMetadata(): Commodity[] {
 }
 
 export default function App() {
+  const { locale, t } = useI18n();
   const [commodities, setCommodities] = useState<Commodity[]>(loadCommoditiesWithMetadata);
   const [lockedAllocations, setLockedAllocations] = useState<LockedAllocation[]>(() =>
     loadFromStorage<LockedAllocation[]>(STORAGE_KEY_CONTRACTS, []),
@@ -319,27 +320,27 @@ export default function App() {
     setBuyerTab('rfq');
     setViewingPublicStorefront(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast('Komoditas dipilih di formulir RFQ.');
+    showToast(t.toasts.commoditySelectedRfq);
   }
 
   function handleSubmitMatch() {
     const commodity = commodities.find((c) => c.id === selectedCommodityId);
     if (!commodity) {
-      setFormError('Pilih komoditas yang valid.');
+      setFormError(t.toasts.invalidCommodity);
       return;
     }
 
     const parsedVolume = Number(volumeInput);
     const { result, error } = matchRfq(commodity, parsedVolume, priority, timeline, port);
     if (error || !result) {
-      setFormError(error ?? 'Permintaan tidak dapat diproses.');
+      setFormError(error ?? t.toasts.requestFailed);
       setMatchResult(null);
       return;
     }
 
     setFormError(null);
     setMatchResult(result);
-    showToast('Pencocokan otomatis selesai.');
+    showToast(t.toasts.matchingDone);
   }
 
   function handlePublicRfqSubmit() {
@@ -405,7 +406,7 @@ export default function App() {
     setCommodities(updatedCommodities);
     setLockedAllocations((prev) => [newContract, ...prev]);
     setMatchResult(null);
-    showToast(`Draf kontrak ${contractCode} dibuat & stok dikunci.`);
+    showToast(t.toasts.draftCreated(contractCode));
     return newId;
   }
 
@@ -415,7 +416,7 @@ export default function App() {
     const current = getContractStage(target);
     const next = getNextContractStage(current);
     if (!next) return;
-    const nextDef = getStageDefinition(next);
+    const nextDef = getLocalizedStage(next, locale);
 
     setLockedAllocations((prev) =>
       prev.map((contract) =>
@@ -428,7 +429,7 @@ export default function App() {
           : contract,
       ),
     );
-    showToast(`${target.contractCode} diperbarui ke tahap ${nextDef.label}.`);
+    showToast(t.toasts.contractStageUpdated(target.contractCode, nextDef.label));
   }
 
   function handleLoadSampleContracts(context: 'buyer' | 'partner' = 'buyer') {
@@ -441,9 +442,7 @@ export default function App() {
       return [...samples, ...prev];
     });
     showToast(
-      context === 'partner'
-        ? '2 contoh pesanan dimuat ke Console Mitra.'
-        : '2 contoh kontrak dimuat ke Buyer Console.',
+      context === 'partner' ? t.toasts.sampleLoadedPartner : t.toasts.sampleLoadedBuyer,
     );
   }
 
@@ -454,7 +453,7 @@ export default function App() {
         ? prev.filter((id) => id !== commodityId)
         : [...prev, commodityId],
     );
-    showToast(exists ? 'Dihapus dari daftar favorit.' : 'Disimpan ke daftar favorit.');
+    showToast(exists ? t.toasts.favoriteRemoved : t.toasts.favoriteAdded);
   }
 
   function handleUpdateSupplierSlot(
@@ -465,7 +464,7 @@ export default function App() {
     const result = updateSupplierSlot(commodities, commodityId, supplierId, updates);
     if (result.error) return result.error;
     setCommodities(result.commodities);
-    showToast(`Stok & harga gudang #${supplierId} diperbarui.`);
+    showToast(t.toasts.slotUpdated(supplierId));
     return null;
   }
 
@@ -476,7 +475,7 @@ export default function App() {
     const result = addSupplierSlot(commodities, commodityId, slot);
     if (result.error) return result.error;
     setCommodities(result.commodities);
-    showToast(`Gudang baru #${result.createdSupplierId} ditambahkan ke katalog.`);
+    showToast(t.toasts.slotAdded(result.createdSupplierId ?? 'NEW'));
     return null;
   }
 
@@ -494,7 +493,7 @@ export default function App() {
           : doc,
       ),
     );
-    showToast('Dokumen diperbarui (simulasi) & dikirim ke antrean audit.');
+    showToast(t.toasts.kybUploaded);
   }
 
   function handleVerifyKybDoc(docId: string) {
@@ -511,12 +510,12 @@ export default function App() {
           : doc,
       ),
     );
-    showToast('Dokumen KYB disetujui.');
+    showToast(t.toasts.kybVerified);
   }
 
   function handleSavePartnerProfile(next: PartnerProfile) {
     setPartnerProfile(next);
-    showToast('Profil perusahaan & rekening escrow disimpan.');
+    showToast(t.toasts.profileSaved);
   }
 
   function handleResetSimulations() {
@@ -524,7 +523,7 @@ export default function App() {
     setLockedAllocations([]);
     setMatchResult(null);
     setFormError(null);
-    showToast('Stok simulasi berhasil dikembalikan ke awal.');
+    showToast(t.toasts.simulationsReset);
   }
 
   function completeBuyerRedirect(intent: PendingRfqIntent | null, welcomeMessage: string) {
@@ -548,7 +547,7 @@ export default function App() {
             setFormError(null);
             setMatchResult(result);
           } else {
-            setFormError(error ?? 'Permintaan tidak dapat diproses.');
+            setFormError(error ?? t.toasts.requestFailed);
             setMatchResult(null);
           }
         }
@@ -557,9 +556,7 @@ export default function App() {
       setPendingRfqIntent(null);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast(
-        intent.autoMatch
-          ? 'Berhasil masuk. Hasil pencocokan RFQ Anda sudah siap.'
-          : 'Berhasil masuk. Silakan lanjutkan pengajuan RFQ Anda.',
+        intent.autoMatch ? t.toasts.loggedInRfqReady : t.toasts.loggedInRfqContinue,
       );
       return;
     }
@@ -577,12 +574,12 @@ export default function App() {
     });
     setLoginModalMode(null);
     if (payload.role === BUYER_ROLE) {
-      completeBuyerRedirect(intent, 'Selamat datang di Buyer Console.');
+      completeBuyerRedirect(intent, t.toasts.welcomeBuyer);
     } else {
       setPendingRfqIntent(null);
       setViewingPublicStorefront(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast('Selamat datang di Console Mitra.');
+      showToast(t.toasts.welcomePartner);
     }
   }
 
@@ -609,20 +606,20 @@ export default function App() {
     });
     setLoginModalMode(null);
     if (payload.role === BUYER_ROLE) {
-      completeBuyerRedirect(intent, `Akun ${payload.companyName} berhasil dibuat.`);
+      completeBuyerRedirect(intent, t.toasts.buyerCreated(payload.companyName));
     } else {
       setPendingRfqIntent(null);
       setPartnerProfile((prev) => ({ ...prev, companyName: payload.companyName }));
       setViewingPublicStorefront(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast(`Akun mitra ${payload.companyName} berhasil dibuat.`);
+      showToast(t.toasts.partnerCreated(payload.companyName));
     }
   }
 
   function handleLogout() {
     setActiveSession(null);
     setViewingPublicStorefront(false);
-    showToast('Anda keluar dari sesi akun.');
+    showToast(t.toasts.loggedOut);
   }
 
   function handlePriorityChange(next: MatchingPriority) {
@@ -807,7 +804,13 @@ export default function App() {
         mode={loginModalMode}
         initialTab={loginModalTab}
         contextMessage={
-          loginModalMode === 'buyer' ? getRfqAuthRedirectMessage(pendingRfqIntent) : null
+          loginModalMode === 'buyer' && pendingRfqIntent
+            ? pendingRfqIntent.commodityName
+              ? pendingRfqIntent.autoMatch
+                ? t.login.rfqBannerAutoMatch(pendingRfqIntent.commodityName)
+                : t.login.rfqBannerWithCommodity(pendingRfqIntent.commodityName)
+              : t.login.rfqBannerDefault
+            : null
         }
         accounts={registeredAccounts}
         onClose={() => {

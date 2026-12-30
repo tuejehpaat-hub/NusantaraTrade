@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Download, FileCheck2, FileText } from 'lucide-react';
+import { ChevronDown, Download, FileCheck2, FileText } from 'lucide-react';
 import type { LockedAllocation } from '../../data/commodities';
 import {
   buildContractSummaryText,
   deriveContractDocuments,
   type DocumentStatus,
 } from '../../utils/buyerConsole';
+import { translateCategory, translateDocStatus } from '../../utils/i18n';
+import { useI18n } from '../../context/I18nContext';
 
 interface BuyerDocumentsViewProps {
   contracts: LockedAllocation[];
@@ -16,8 +18,8 @@ interface BuyerDocumentsViewProps {
 
 function downloadDocPlaceholder(docType: string, referenceCode: string, contract: LockedAllocation) {
   const body = [
-    `DOKUMEN EKSPOR (SIMULASI): ${docType}`,
-    `Nomor Referensi: ${referenceCode}`,
+    `EXPORT DOCUMENT (SIMULATION): ${docType}`,
+    `Reference: ${referenceCode}`,
     '------------------------------------------------------------',
     '',
     buildContractSummaryText(contract),
@@ -46,6 +48,7 @@ export function BuyerDocumentsView({
   onCreateRfq,
   onLoadSampleContracts,
 }: BuyerDocumentsViewProps) {
+  const { locale, t } = useI18n();
   const [selectedContractId, setSelectedContractId] = useState<string>(
     initialContractId ?? 'all',
   );
@@ -73,37 +76,32 @@ export function BuyerDocumentsView({
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900">
-          Dokumen Ekspor
+          {t.buyer.documents.title}
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Brankas terpusat untuk Proforma Invoice, COA, bukti Escrow, PEB, COO/SKA, dan Bill of
-          Lading sesuai progres tiap kontrak.
-        </p>
+        <p className="mt-1 text-sm text-slate-600">{t.buyer.documents.subtitle}</p>
       </div>
 
       {contracts.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
           <FileText className="h-9 w-9 text-slate-300" aria-hidden="true" />
           <h2 className="mt-3 font-display text-base font-bold text-slate-900">
-            Dokumen belum tersedia
+            {t.buyer.documents.emptyTitle}
           </h2>
-          <p className="mt-1 max-w-md text-sm text-slate-500">
-            Daftar dokumen ekspor akan dibuat otomatis begitu Anda memiliki kontrak aktif.
-          </p>
+          <p className="mt-1 max-w-md text-sm text-slate-500">{t.buyer.documents.emptyDesc}</p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
               onClick={onCreateRfq}
               className="min-h-[40px] cursor-pointer rounded-lg bg-indo-red px-4 py-2 text-xs font-semibold text-white hover:bg-indo-red-dark"
             >
-              Buat RFQ Pertama
+              {t.buyer.documents.createRfqBtn}
             </button>
             <button
               type="button"
               onClick={onLoadSampleContracts}
               className="min-h-[40px] cursor-pointer rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:border-indo-red hover:text-indo-red"
             >
-              Muat 2 Contoh Kontrak
+              {t.buyer.documents.loadSamplesBtn}
             </button>
           </div>
         </div>
@@ -123,46 +121,54 @@ export function BuyerDocumentsView({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {st === 'all' ? 'Semua Status' : st}
+                  {st === 'all' ? translateCategory('Semua', locale) : translateDocStatus(st, locale)}
                 </button>
               ))}
             </div>
 
             <div className="flex items-center gap-2">
               <label htmlFor="doc-contract-select" className="text-xs font-semibold text-slate-600">
-                Kontrak:
+                {t.buyer.documents.contractLabel}:
               </label>
-              <select
-                id="doc-contract-select"
-                value={selectedContractId}
-                onChange={(e) => setSelectedContractId(e.target.value)}
-                className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
-              >
-                <option value="all">Semua Kontrak ({contracts.length})</option>
-                {contracts.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.contractCode} — {c.commodityName}
+              <div className="relative">
+                <select
+                  id="doc-contract-select"
+                  value={selectedContractId}
+                  onChange={(e) => setSelectedContractId(e.target.value)}
+                  className="min-h-[40px] appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-slate-800 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
+                >
+                  <option value="all">
+                    {translateCategory('Semua', locale)} ({contracts.length})
                   </option>
-                ))}
-              </select>
+                  {contracts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.contractCode} — {c.commodityName}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+              </div>
             </div>
           </div>
 
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             {allDocuments.length === 0 ? (
               <div className="p-10 text-center text-sm text-slate-500">
-                Tidak ada dokumen pada status ini.
+                {t.buyer.documents.emptyTitle}
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[680px] border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-500">
-                      <th className="px-5 py-3">Dokumen</th>
-                      <th className="px-4 py-3">Kontrak</th>
-                      <th className="px-4 py-3">Penerbit</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-5 py-3 text-right">Aksi</th>
+                      <th className="px-5 py-3">{t.buyer.documents.colDoc}</th>
+                      <th className="px-4 py-3">{t.buyer.documents.colNumber}</th>
+                      <th className="px-4 py-3">{t.buyer.documents.colStage}</th>
+                      <th className="px-4 py-3">{t.buyer.documents.colStatus}</th>
+                      <th className="px-5 py-3 text-right">{t.buyer.documents.colAction}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -178,28 +184,23 @@ export function BuyerDocumentsView({
                             />
                             <div>
                               <p className="font-semibold text-slate-900">{doc.docType}</p>
-                              <p className="font-mono text-[11px] text-slate-500">
-                                {doc.referenceCode}
-                              </p>
+                              <p className="text-[11px] text-slate-500">{doc.issuer}</p>
                             </div>
                           </div>
                         </td>
                         <td className="px-4 py-3.5">
                           <p className="font-mono text-xs font-semibold text-slate-800 tabular-nums">
-                            {doc.contractCode}
+                            {doc.referenceCode}
                           </p>
-                          <p className="text-xs text-slate-500">{doc.commodityName}</p>
+                          <p className="text-xs text-slate-500">
+                            {doc.contractCode} · {doc.commodityName}
+                          </p>
                         </td>
-                        <td className="px-4 py-3.5 text-xs text-slate-600">{doc.issuer}</td>
+                        <td className="px-4 py-3.5 text-xs text-slate-600">{doc.stageLabel}</td>
                         <td className="px-4 py-3.5">
                           <span className={`text-xs font-semibold ${statusColor(doc.status)}`}>
-                            {doc.status}
+                            {translateDocStatus(doc.status, locale)}
                           </span>
-                          {doc.status !== 'Tersedia' && (
-                            <p className="text-[11px] text-slate-400">
-                              Terbuka di tahap {doc.stageLabel}
-                            </p>
-                          )}
                         </td>
                         <td className="px-5 py-3.5 text-right">
                           {doc.status === 'Tersedia' ? (
@@ -211,10 +212,10 @@ export function BuyerDocumentsView({
                               className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-indo-red hover:text-indo-red"
                             >
                               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Unduh</span>
+                              <span>{t.buyer.documents.downloadBtn}</span>
                             </button>
                           ) : (
-                            <span className="text-xs text-slate-400">Terkunci</span>
+                            <span className="text-xs text-slate-400">—</span>
                           )}
                         </td>
                       </tr>

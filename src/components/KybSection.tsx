@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BadgeCheck, FileScan, TrendingUp, Warehouse } from 'lucide-react';
 import { KYB_STEPS } from '../data/commodities';
+import { useI18n } from '../context/I18nContext';
 
 const STEP_ICONS = {
   1: FileScan,
@@ -10,31 +11,33 @@ const STEP_ICONS = {
 
 export function KybSection() {
   const [selectedStep, setSelectedStep] = useState<1 | 2 | 3>(1);
-  const current = KYB_STEPS.find((s) => s.step === selectedStep) ?? KYB_STEPS[0];
+  const { t } = useI18n();
+  const currentBase = KYB_STEPS.find((s) => s.step === selectedStep) ?? KYB_STEPS[0];
+  const currentText = t.kyb.steps[currentBase.step - 1];
 
   return (
     <section id="verifikasi" className="scroll-mt-20 border-y border-slate-200 bg-white py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto mb-12 max-w-3xl text-center">
-          <p className="text-xs font-semibold text-indo-red">Modul Kepatuhan &amp; Audit</p>
+          <p className="text-xs font-semibold text-indo-red">{t.kyb.eyebrow}</p>
           <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-            Verifikasi Pemasok (KYB) &amp; Trust Score Dinamis
+            {t.kyb.title}
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-            Setiap pemasok yang tergabung wajib melalui tiga tahap verifikasi ketat. Pilih
-            salah satu tahapan di bawah untuk melihat rincian pembobotan skor kepercayaan.
+            {t.kyb.subtitle}
           </p>
         </div>
 
         {/* 3 Step Cards */}
         <div
           role="group"
-          aria-label="Tahapan verifikasi KYB"
+          aria-label={t.kyb.groupAria}
           className="mb-10 grid grid-cols-1 gap-5 md:grid-cols-3"
         >
           {KYB_STEPS.map((item) => {
             const Icon = STEP_ICONS[item.step];
             const isActive = item.step === selectedStep;
+            const stepText = t.kyb.steps[item.step - 1];
             return (
               <button
                 key={item.step}
@@ -60,14 +63,14 @@ export function KybSection() {
                       isActive ? 'text-indo-red' : 'text-slate-500'
                     }`}
                   >
-                    {item.weightLabel}
+                    {stepText.weightLabel}
                   </span>
                 </div>
                 <h3 className="font-display text-lg font-bold text-slate-900">
-                  {item.cardTitle}
+                  {stepText.cardTitle}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  {item.cardDescription}
+                  {stepText.cardDescription}
                 </p>
               </button>
             );
@@ -78,15 +81,15 @@ export function KybSection() {
         <div className="rounded-2xl border border-slate-200 bg-indo-surface p-6 sm:p-8">
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-7">
-              <p className="text-xs font-semibold text-indo-red">{current.badge}</p>
-              <h3 className="font-display text-xl font-bold text-slate-900">{current.title}</h3>
-              <p className="text-sm leading-relaxed text-slate-600">{current.description}</p>
+              <p className="text-xs font-semibold text-indo-red">{currentText.badge}</p>
+              <h3 className="font-display text-xl font-bold text-slate-900">{currentText.title}</h3>
+              <p className="text-sm leading-relaxed text-slate-600">{currentText.description}</p>
 
               <div className="space-y-4 pt-3">
-                {current.metrics.map((metric) => (
+                {currentBase.metrics.map((metric, idx) => (
                   <div key={metric.label}>
                     <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs font-semibold text-slate-700">
-                      <span>{metric.label}</span>
+                      <span>{currentText.metrics[idx] ?? metric.label}</span>
                       <span className="font-mono text-indo-red tabular-nums">{metric.value}%</span>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
@@ -103,7 +106,7 @@ export function KybSection() {
             <div className="border-t border-slate-200 pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
               <div className="text-center">
                 <p className="text-xs font-semibold text-slate-500">
-                  Contoh Skor Pemasok Terpilih
+                  {t.kyb.exampleScoreTitle}
                 </p>
                 <div className="mt-3 flex items-baseline justify-center gap-1 font-mono tabular-nums">
                   <span className="text-5xl font-semibold text-slate-900">96</span>
@@ -111,13 +114,14 @@ export function KybSection() {
                 </div>
                 <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
                   <BadgeCheck className="h-4 w-4" aria-hidden="true" />
-                  <span>Tier A — Prioritas Ekspor Nasional</span>
+                  <span>{t.kyb.tierBadge}</span>
                 </p>
               </div>
 
               <div className="mt-6 grid grid-cols-3 gap-3 border-t border-slate-200 pt-5 text-center">
                 {KYB_STEPS.map((step) => {
                   const isHighlighted = step.step === selectedStep;
+                  const stepText = t.kyb.steps[step.step - 1];
                   return (
                     <div key={step.step} className="space-y-0.5">
                       <p
@@ -125,7 +129,7 @@ export function KybSection() {
                           isHighlighted ? 'font-bold text-indo-red' : 'text-slate-500'
                         }`}
                       >
-                        {step.scoreLabel}
+                        {stepText.scoreLabel}
                       </p>
                       <p
                         className={`font-mono text-sm font-semibold tabular-nums ${

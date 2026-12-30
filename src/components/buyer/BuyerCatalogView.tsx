@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Heart, Package, Search } from 'lucide-react';
+import { ChevronDown, Heart, Package, Search } from 'lucide-react';
 import {
   CATEGORIES,
   type Commodity,
@@ -12,6 +12,8 @@ import {
   sortCommodities,
   type SortOption,
 } from '../../utils/matching';
+import { translateCategory } from '../../utils/i18n';
+import { useI18n } from '../../context/I18nContext';
 
 interface BuyerCatalogViewProps {
   commodities: Commodity[];
@@ -28,6 +30,7 @@ export function BuyerCatalogView({
   onViewDetail,
   onStartRfq,
 }: BuyerCatalogViewProps) {
+  const { locale, t } = useI18n();
   const [category, setCategory] = useState<CommodityCategory>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('recommended');
@@ -43,19 +46,17 @@ export function BuyerCatalogView({
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900">
-            Katalog &amp; Beli Cepat
+            {t.buyer.catalog.title}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Simpan komoditas favorit Anda atau langsung ajukan RFQ dengan stok terverifikasi.
-          </p>
+          <p className="mt-1 text-sm text-slate-600">{t.buyer.catalog.subtitle}</p>
         </div>
 
         <div className="flex items-center gap-2 text-xs text-slate-500 tabular-nums">
-          <span>Menampilkan {displayed.length} komoditas</span>
+          <span>{t.catalog.showingCount(displayed.length, commodities.length)}</span>
         </div>
       </div>
 
-      {/* Filter & Pencarian */}
+      {/* Filter & Search */}
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative flex-1 lg:max-w-sm">
           <Search
@@ -63,20 +64,24 @@ export function BuyerCatalogView({
             aria-hidden="true"
           />
           <label htmlFor="buyer-catalog-search" className="sr-only">
-            Cari komoditas, kode HS, atau sertifikasi
+            {t.buyer.catalog.searchAria}
           </label>
           <input
             id="buyer-catalog-search"
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari komoditas, HS Code, sertifikat..."
+            placeholder={t.buyer.catalog.searchPlaceholder}
             className="min-h-[40px] w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+          <div
+            role="group"
+            aria-label={t.buyer.catalog.categoryFilterAria}
+            className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1"
+          >
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
@@ -89,39 +94,43 @@ export function BuyerCatalogView({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {cat}
+                {translateCategory(cat, locale)}
               </button>
             ))}
           </div>
 
           <label htmlFor="buyer-catalog-sort" className="sr-only">
-            Urutkan katalog
+            {t.buyer.catalog.sortAria}
           </label>
-          <select
-            id="buyer-catalog-sort"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
-          >
-            <option value="recommended">Rekomendasi</option>
-            <option value="price-asc">FOB Terendah</option>
-            <option value="price-desc">FOB Tertinggi</option>
-            <option value="stock-desc">Stok Terbesar</option>
-            <option value="score-desc">Skor KYB Tertinggi</option>
-          </select>
+          <div className="relative">
+            <select
+              id="buyer-catalog-sort"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              className="min-h-[40px] appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-slate-700 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
+            >
+              <option value="recommended">{t.buyer.catalog.sortRecommended}</option>
+              <option value="price-asc">{t.buyer.catalog.sortPriceAsc}</option>
+              <option value="price-desc">{t.buyer.catalog.sortPriceDesc}</option>
+              <option value="stock-desc">{t.buyer.catalog.sortStockDesc}</option>
+              <option value="score-desc">{t.buyer.catalog.sortScoreDesc}</option>
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
+          </div>
         </div>
       </div>
 
-      {/* Grid Produk */}
+      {/* Product Grid */}
       {displayed.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
           <Package className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" />
           <h2 className="mt-3 font-display text-base font-bold text-slate-900">
-            Komoditas tidak ditemukan
+            {t.buyer.catalog.emptyTitle}
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Ubah kata kunci pencarian atau reset filter kategori.
-          </p>
+          <p className="mt-1 text-sm text-slate-500">{t.buyer.catalog.emptyDesc}</p>
           <button
             type="button"
             onClick={() => {
@@ -131,13 +140,14 @@ export function BuyerCatalogView({
             }}
             className="mt-4 min-h-[38px] cursor-pointer rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:border-indo-red hover:text-indo-red"
           >
-            Reset Filter
+            {t.buyer.catalog.resetBtn}
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           {displayed.map((item) => {
             const stock = getCommodityAvailableStock(item);
+            const isOutOfStock = stock === 0;
             const isFavorite = favoriteIds.includes(item.id);
             const hasBrokenImg = brokenImages[item.id];
 
@@ -167,8 +177,8 @@ export function BuyerCatalogView({
                     type="button"
                     aria-label={
                       isFavorite
-                        ? `Hapus ${item.name} dari favorit`
-                        : `Simpan ${item.name} ke favorit`
+                        ? t.buyer.catalog.favoriteRemoveAria(item.name)
+                        : t.buyer.catalog.favoriteAddAria(item.name)
                     }
                     aria-pressed={isFavorite}
                     onClick={() => onToggleFavorite(item.id)}
@@ -188,10 +198,10 @@ export function BuyerCatalogView({
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500">
                     <span>
-                      {item.category} · HS {item.hsCode}
+                      {translateCategory(item.category, locale)} · HS {item.hsCode}
                     </span>
                     <span className="font-mono text-emerald-700 tabular-nums">
-                      Skor {item.trustScore}
+                      {t.detailModal.scoreLabel} {item.trustScore}
                     </span>
                   </div>
 
@@ -199,19 +209,19 @@ export function BuyerCatalogView({
                     {item.name}
                   </h2>
 
-                  <p className="mt-1 text-xs text-slate-500">
-                    {item.certs.join(' · ')}
-                  </p>
+                  <p className="mt-1 text-xs text-slate-500">{item.certs.join(' · ')}</p>
 
                   <div className="mt-4 flex items-baseline justify-between border-t border-slate-100 pt-3">
                     <div>
                       <span className="font-mono text-lg font-bold text-indo-red tabular-nums">
                         {formatUsd(item.priceFobPerTon)}
                       </span>
-                      <span className="ml-1 text-xs text-slate-500">/ Ton FOB</span>
+                      <span className="ml-1 text-xs text-slate-500">
+                        {t.buyer.catalog.perTonFob}
+                      </span>
                     </div>
                     <span className="font-mono text-xs font-medium text-slate-700 tabular-nums">
-                      Stok {stock} T · MOQ {item.moq} T
+                      {t.buyer.catalog.stockLabel} {stock} T · MOQ {item.moq} T
                     </span>
                   </div>
 
@@ -221,14 +231,19 @@ export function BuyerCatalogView({
                       onClick={() => onViewDetail(item)}
                       className="min-h-[40px] cursor-pointer whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 transition-colors hover:border-slate-400 hover:bg-slate-50"
                     >
-                      Detail &amp; COA
+                      {t.buyer.catalog.detailBtn}
                     </button>
                     <button
                       type="button"
+                      disabled={isOutOfStock}
                       onClick={() => onStartRfq(item.id)}
-                      className="min-h-[40px] cursor-pointer whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-indo-red"
+                      className={`min-h-[40px] whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                        isOutOfStock
+                          ? 'cursor-not-allowed bg-slate-100 text-slate-400'
+                          : 'cursor-pointer bg-slate-900 text-white hover:bg-indo-red'
+                      }`}
                     >
-                      Ajukan RFQ
+                      {isOutOfStock ? t.buyer.catalog.outOfStockBtn : t.buyer.catalog.requestRfqBtn}
                     </button>
                   </div>
                 </div>

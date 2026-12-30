@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import type { Commodity, LockedAllocation } from '../../data/commodities';
 import type { MatchingPriority, RfqMatchResult } from '../../utils/matching';
+import { useI18n } from '../../context/I18nContext';
+import { LanguageSwitcher } from '../LanguageSwitcher';
 import { BuyerOverviewView, type BuyerTab } from './BuyerOverviewView';
 import { BuyerCatalogView } from './BuyerCatalogView';
 import { BuyerRfqView } from './BuyerRfqView';
@@ -50,19 +52,6 @@ interface BuyerConsoleProps {
   onLogout: () => void;
 }
 
-const NAV_ITEMS: Array<{
-  tab: BuyerTab;
-  label: string;
-  icon: typeof LayoutDashboard;
-}> = [
-  { tab: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
-  { tab: 'catalog', label: 'Katalog & Beli', icon: PackageSearch },
-  { tab: 'rfq', label: 'Permintaan RFQ', icon: FileSpreadsheet },
-  { tab: 'contracts', label: 'Kontrak & Escrow', icon: ShieldCheck },
-  { tab: 'documents', label: 'Dokumen Ekspor', icon: FileText },
-  { tab: 'favorites', label: 'Favorit Saya', icon: Heart },
-];
-
 export function BuyerConsole({
   buyerEmail,
   activeTab,
@@ -92,11 +81,21 @@ export function BuyerConsole({
   onOpenPublicStorefront,
   onLogout,
 }: BuyerConsoleProps) {
+  const { t } = useI18n();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [selectedContractId, setSelectedContractId] = useState<string | null>(null);
   const [docContractFilterId, setDocContractFilterId] = useState<string | null>(null);
 
-  const activeNav = NAV_ITEMS.find((item) => item.tab === activeTab) ?? NAV_ITEMS[0];
+  const navItems: Array<{ tab: BuyerTab; label: string; icon: typeof LayoutDashboard }> = [
+    { tab: 'overview', label: t.buyer.tabs.overview, icon: LayoutDashboard },
+    { tab: 'catalog', label: t.buyer.tabs.catalog, icon: PackageSearch },
+    { tab: 'rfq', label: t.buyer.tabs.rfq, icon: FileSpreadsheet },
+    { tab: 'contracts', label: t.buyer.tabs.contracts, icon: ShieldCheck },
+    { tab: 'documents', label: t.buyer.tabs.documents, icon: FileText },
+    { tab: 'favorites', label: t.buyer.tabs.favorites, icon: Heart },
+  ];
+
+  const activeNav = navItems.find((item) => item.tab === activeTab) ?? navItems[0];
   const displayName = buyerEmail.split('@')[0] || 'Buyer';
 
   function navigateTab(tab: BuyerTab) {
@@ -128,7 +127,7 @@ export function BuyerConsole({
     navigateTab('documents');
   }
 
-  function renderSidebarContent() {
+  function renderSidebarContent(isDrawer: boolean) {
     return (
       <div className="flex h-full flex-col">
         <div className="border-b border-slate-200 px-5 py-5">
@@ -139,11 +138,11 @@ export function BuyerConsole({
           >
             Nusantara<span className="text-indo-red">Trade</span>
           </button>
-          <p className="mt-1 text-xs font-medium text-slate-500">Buyer Console</p>
+          <p className="mt-1 text-xs font-medium text-slate-500">{t.buyer.consoleName}</p>
         </div>
 
-        <nav aria-label="Menu Buyer Console" className="flex-1 space-y-1 p-3">
-          {NAV_ITEMS.map(({ tab, label, icon: Icon }) => {
+        <nav aria-label={t.buyer.menuAria} className="flex-1 space-y-1 p-3">
+          {navItems.map(({ tab, label, icon: Icon }) => {
             const isActive = activeTab === tab;
             const count =
               tab === 'contracts'
@@ -181,14 +180,18 @@ export function BuyerConsole({
           })}
         </nav>
 
-        <div className="space-y-1 border-t border-slate-200 p-3">
+        <div className="space-y-2 border-t border-slate-200 p-3">
+          {isDrawer && (
+            <LanguageSwitcher compact={false} id="buyer-drawer-lang" className="w-full" />
+          )}
+
           <button
             type="button"
             onClick={onOpenPublicStorefront}
             className="flex min-h-[40px] w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
           >
             <Globe className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Kembali ke Katalog Publik</span>
+            <span>{t.buyer.backToStorefront}</span>
           </button>
 
           <div className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2.5">
@@ -199,8 +202,8 @@ export function BuyerConsole({
             <button
               type="button"
               onClick={onLogout}
-              aria-label="Keluar dari Buyer Console"
-              title="Keluar"
+              aria-label={t.buyer.logoutAria}
+              title={t.nav.logout}
               className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-white hover:text-indo-red"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -213,16 +216,13 @@ export function BuyerConsole({
 
   return (
     <div className="min-h-screen bg-indo-surface text-slate-900">
-      {/* Pita Merah Putih */}
       <div className="fixed left-0 right-0 top-0 z-40 h-1 bg-indo-red" aria-hidden="true" />
 
       <div className="flex pt-1">
-        {/* Desktop Sidebar */}
         <aside className="sticky top-1 hidden h-[calc(100vh-4px)] w-64 shrink-0 border-r border-slate-200 bg-white lg:block">
-          {renderSidebarContent()}
+          {renderSidebarContent(false)}
         </aside>
 
-        {/* Mobile Drawer */}
         {mobileDrawerOpen && (
           <div className="fixed inset-0 z-50 flex lg:hidden">
             <div
@@ -234,31 +234,29 @@ export function BuyerConsole({
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
-                aria-label="Tutup menu samping"
+                aria-label={t.buyer.closeDrawerAria}
                 className="absolute right-3 top-4 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
-              {renderSidebarContent()}
+              {renderSidebarContent(true)}
             </aside>
           </div>
         )}
 
-        {/* Main Workspace */}
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* Top Bar */}
           <header className="sticky top-1 z-30 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(true)}
-                aria-label="Buka menu Buyer Console"
+                aria-label={t.buyer.openDrawerAria}
                 className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 lg:hidden"
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />
               </button>
               <div className="flex min-w-0 items-center gap-2 text-sm">
-                <span className="hidden text-slate-500 sm:inline">Buyer Console</span>
+                <span className="hidden text-slate-500 sm:inline">{t.buyer.consoleName}</span>
                 <span className="hidden text-slate-300 sm:inline" aria-hidden="true">
                   /
                 </span>
@@ -269,12 +267,13 @@ export function BuyerConsole({
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
+              <LanguageSwitcher compact id="buyer-topbar-lang" />
               <button
                 type="button"
                 onClick={onOpenPublicStorefront}
                 className="hidden min-h-[36px] cursor-pointer items-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 sm:inline-flex"
               >
-                Katalog Publik
+                {t.buyer.publicCatalogBtn}
               </button>
               {activeTab !== 'overview' && activeTab !== 'rfq' && (
                 <button
@@ -282,7 +281,7 @@ export function BuyerConsole({
                   onClick={() => navigateTab('rfq')}
                   className="inline-flex min-h-[36px] cursor-pointer items-center whitespace-nowrap rounded-lg bg-indo-red px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-indo-red-dark"
                 >
-                  + Buat RFQ
+                  {t.buyer.newRfqShortBtn}
                 </button>
               )}
             </div>

@@ -15,6 +15,8 @@ import {
   type MatchingPriority,
   type RfqMatchResult,
 } from '../utils/matching';
+import { translateTimelineOption } from '../utils/i18n';
+import { useI18n } from '../context/I18nContext';
 
 interface RfqSectionProps {
   commodities: Commodity[];
@@ -57,6 +59,8 @@ export function RfqSection({
   onLockAllocation,
   onResetSimulations,
 }: RfqSectionProps) {
+  const { locale, t } = useI18n();
+
   function handleFormSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     onSubmitMatch();
@@ -75,15 +79,14 @@ export function RfqSection({
           {/* Form RFQ */}
           <div className="space-y-6 lg:col-span-5">
             <div>
-              <p className="text-xs font-semibold text-rose-400">Auto-Matching Engine</p>
+              <p className="text-xs font-semibold text-rose-400">{t.rfq.eyebrow}</p>
               <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
-                Ajukan RFQ &amp; Pencocokan Otomatis
+                {t.rfq.title}
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                Masukkan kebutuhan komoditas dan volume Anda. Mesin akan mencocokkan stok
-                terverifikasi terbaik, serta mengaktifkan skema{' '}
-                <strong className="font-semibold text-white">split-order</strong> jika volume
-                melebihi kapasitas satu pemasok.
+                {t.rfq.subtitlePre}{' '}
+                <strong className="font-semibold text-white">split-order</strong>{' '}
+                {t.rfq.subtitlePost}
               </p>
             </div>
 
@@ -93,7 +96,7 @@ export function RfqSection({
                   htmlFor="rfq-commodity"
                   className="mb-1.5 block text-xs font-semibold text-slate-300"
                 >
-                  Pilih Komoditas
+                  {t.rfq.commodityLabel}
                 </label>
                 <div className="relative">
                   <select
@@ -106,7 +109,7 @@ export function RfqSection({
                       const available = getCommodityAvailableStock(c);
                       return (
                         <option key={c.id} value={c.id}>
-                          {c.name} (Stok: {available} Ton · MOQ {c.moq}T)
+                          {c.name} ({t.rfq.stockInline(available, c.moq)})
                         </option>
                       );
                     })}
@@ -124,7 +127,7 @@ export function RfqSection({
                     htmlFor="rfq-volume"
                     className="mb-1.5 block text-xs font-semibold text-slate-300"
                   >
-                    Volume (Ton)
+                    {t.rfq.volumeLabel}
                   </label>
                   <input
                     id="rfq-volume"
@@ -134,7 +137,7 @@ export function RfqSection({
                     step={1}
                     value={volumeInput}
                     onChange={(e) => onVolumeChange(e.target.value)}
-                    placeholder="Contoh: 45"
+                    placeholder={t.rfq.volumePlaceholder}
                     className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 font-mono text-sm text-white tabular-nums transition-colors placeholder:text-slate-500 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/40"
                     required
                   />
@@ -144,7 +147,7 @@ export function RfqSection({
                     htmlFor="rfq-timeline"
                     className="mb-1.5 block text-xs font-semibold text-slate-300"
                   >
-                    Target Kirim
+                    {t.rfq.timelineLabel}
                   </label>
                   <div className="relative">
                     <select
@@ -153,9 +156,9 @@ export function RfqSection({
                       onChange={(e) => onTimelineChange(e.target.value)}
                       className="min-h-[44px] w-full appearance-none rounded-lg border border-slate-700 bg-slate-800 py-2.5 pl-4 pr-10 text-sm text-white transition-colors focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/40"
                     >
-                      <option value="14 Hari">Segera (14 Hari)</option>
-                      <option value="30 Hari">Standar (30 Hari)</option>
-                      <option value="60 Hari">Kontrak (60 Hari)</option>
+                      <option value="14 Hari">{translateTimelineOption('14 Hari', locale)}</option>
+                      <option value="30 Hari">{translateTimelineOption('30 Hari', locale)}</option>
+                      <option value="60 Hari">{translateTimelineOption('60 Hari', locale)}</option>
                     </select>
                     <ChevronDown
                       className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -167,11 +170,11 @@ export function RfqSection({
 
               <div>
                 <span className="mb-1.5 block text-xs font-semibold text-slate-300">
-                  Prioritas Pencocokan
+                  {t.rfq.priorityLabel}
                 </span>
                 <div
                   role="group"
-                  aria-label="Prioritas pencocokan pemasok"
+                  aria-label={t.rfq.priorityAria}
                   className="grid grid-cols-2 gap-1 rounded-lg bg-slate-800 p-1"
                 >
                   <button
@@ -184,7 +187,7 @@ export function RfqSection({
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    Skor Tertinggi
+                    {t.rfq.priorityScore}
                   </button>
                   <button
                     type="button"
@@ -196,7 +199,7 @@ export function RfqSection({
                         : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    Harga Termurah
+                    {t.rfq.priorityPrice}
                   </button>
                 </div>
               </div>
@@ -206,14 +209,14 @@ export function RfqSection({
                   htmlFor="rfq-port"
                   className="mb-1.5 block text-xs font-semibold text-slate-300"
                 >
-                  Pelabuhan Tujuan (Opsional)
+                  {t.rfq.portLabel}
                 </label>
                 <input
                   id="rfq-port"
                   type="text"
                   value={port}
                   onChange={(e) => onPortChange(e.target.value)}
-                  placeholder="Contoh: Rotterdam, Jebel Ali, Shanghai"
+                  placeholder={t.rfq.portPlaceholder}
                   className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm text-white transition-colors placeholder:text-slate-500 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/40"
                 />
               </div>
@@ -234,7 +237,7 @@ export function RfqSection({
                   className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/90 px-3.5 py-2.5 text-xs text-slate-300"
                 >
                   <Lock className="h-3.5 w-3.5 shrink-0 text-rose-400" aria-hidden="true" />
-                  <span>Masuk atau daftar akun Pembeli untuk mengajukan &amp; mengunci RFQ.</span>
+                  <span>{t.rfq.authNotice}</span>
                 </p>
               )}
 
@@ -245,12 +248,12 @@ export function RfqSection({
                 {isBuyerAuthenticated ? (
                   <>
                     <Cpu className="h-4 w-4" aria-hidden="true" />
-                    <span>Cari Kecocokan Otomatis</span>
+                    <span>{t.rfq.submitBtn}</span>
                   </>
                 ) : (
                   <>
                     <Lock className="h-4 w-4" aria-hidden="true" />
-                    <span>Masuk / Daftar &amp; Ajukan RFQ</span>
+                    <span>{t.rfq.submitAuthBtn}</span>
                   </>
                 )}
               </button>
@@ -269,12 +272,12 @@ export function RfqSection({
                     <GitMerge className="h-6 w-6 text-rose-400" aria-hidden="true" />
                   </div>
                   <h3 className="font-display text-lg font-bold text-white">
-                    Siap Melakukan Pencocokan
+                    {t.rfq.readyTitle}
                   </h3>
                   <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-300">
-                    Atur komoditas dan volume di sebelah kiri (coba masukkan{' '}
-                    <strong className="text-white">45 Ton</strong> pada Pala Biji Kering untuk
-                    melihat skema <em>split-order</em> otomatis).
+                    {t.rfq.readyDescPre}
+                    <strong className="text-white">{t.rfq.readyDescHighlight}</strong>
+                    {t.rfq.readyDescPost}
                   </p>
                 </div>
               ) : (
@@ -282,11 +285,14 @@ export function RfqSection({
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-700 pb-4">
                     <div>
                       <h3 className="font-display text-lg font-bold text-white">
-                        Hasil Pencocokan: {matchResult.commodityName}
+                        {t.rfq.resultHeading(matchResult.commodityName)}
                       </h3>
                       <p className="mt-1 text-xs text-slate-300 tabular-nums">
-                        Permintaan {matchResult.requestedVolume} Ton · Target{' '}
-                        {matchResult.timeline} · Tujuan {matchResult.port}
+                        {t.rfq.resultMeta(
+                          matchResult.requestedVolume,
+                          translateTimelineOption(matchResult.timeline, locale),
+                          matchResult.port,
+                        )}
                       </p>
                     </div>
                     <span
@@ -299,10 +305,10 @@ export function RfqSection({
                       }`}
                     >
                       {matchResult.allocatedVolume === 0
-                        ? 'Stok Kosong'
+                        ? t.rfq.statusEmpty
                         : matchResult.isSplitOrder
-                          ? 'Split-Order Aktif'
-                          : 'Pemasok Tunggal Cocok'}
+                          ? t.rfq.statusSplit
+                          : t.rfq.statusSingle}
                     </span>
                   </div>
 
@@ -326,13 +332,13 @@ export function RfqSection({
                               {line.code}
                             </p>
                             <p className="mt-1 text-xs text-slate-300 tabular-nums">
-                              {line.region} · Skor {line.score} · FOB{' '}
-                              {formatUsd(line.pricePerTon)}/Ton
+                              {line.region} · {t.rfq.scoreLabel} {line.score} · FOB{' '}
+                              {formatUsd(line.pricePerTon)}/{t.hero.tonUnit}
                             </p>
                           </div>
                           <div className="text-left sm:text-right">
                             <p className="font-mono text-base font-semibold text-white tabular-nums">
-                              {line.allocated} Ton
+                              {line.allocated} {t.hero.tonUnit}
                             </p>
                             <p className="font-mono text-xs text-slate-300 tabular-nums">
                               {formatUsd(line.subtotalUsd)}
@@ -343,17 +349,16 @@ export function RfqSection({
                     </div>
                   )}
 
-                  {/* Ringkasan Harga Tertimbang & Total Estimasi */}
                   {matchResult.allocatedVolume > 0 && (
                     <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-700/90 bg-slate-900/50 p-4">
                       <div>
-                        <p className="text-xs text-slate-400">Rata-rata FOB Gabungan</p>
+                        <p className="text-xs text-slate-400">{t.rfq.avgFobLabel}</p>
                         <p className="mt-1 font-mono text-lg font-semibold text-white tabular-nums">
-                          {formatUsd(matchResult.weightedAvgFobPerTon)} / Ton
+                          {formatUsd(matchResult.weightedAvgFobPerTon)} / {t.hero.tonUnit}
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="text-xs text-slate-400">Estimasi Nilai Kontrak</p>
+                        <p className="text-xs text-slate-400">{t.rfq.estValueLabel}</p>
                         <p className="mt-1 font-mono text-lg font-semibold text-emerald-300 tabular-nums">
                           {formatUsd(matchResult.totalUsd)}
                         </p>
@@ -365,18 +370,16 @@ export function RfqSection({
                     <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/35 bg-rose-500/10 p-3.5 text-xs text-rose-100">
                       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" aria-hidden="true" />
                       <span>
-                        Kekurangan <strong>{matchResult.remainingVolume} Ton</strong> dari stok
-                        gudang saat ini. Alokasi yang tersedia tetap dapat dikunci sementara
-                        sisanya dibuka untuk pra-pesan (<em>pre-order</em>) pemasok Tier A.
+                        <strong>{t.rfq.shortagePre(matchResult.remainingVolume)}</strong>
+                        {t.rfq.shortagePost}
                       </span>
                     </div>
                   ) : (
                     <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-xs text-emerald-100">
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
                       <span>
-                        100% volume ({matchResult.requestedVolume} Ton) terpenuhi dari stok
-                        gudang terverifikasi. Siap dikunci dengan skema{' '}
-                        <strong>Escrow</strong>.
+                        {t.rfq.fulfilledPre(matchResult.requestedVolume)}
+                        {t.rfq.fulfilledPost}
                       </span>
                     </div>
                   )}
@@ -392,7 +395,7 @@ export function RfqSection({
                     }`}
                   >
                     <Lock className="h-4 w-4" aria-hidden="true" />
-                    <span>Kunci Alokasi &amp; Buat Kontrak Digital</span>
+                    <span>{t.rfq.lockBtn}</span>
                   </button>
                 </div>
               )}
@@ -401,7 +404,7 @@ export function RfqSection({
         </div>
       </div>
 
-      {/* Daftar Draf Kontrak Terkunci (muncul saat ada alokasi nyata) */}
+      {/* Daftar Draf Kontrak Terkunci */}
       {lockedAllocations.length > 0 && (
         <div
           data-testid="locked-contracts-list"
@@ -410,11 +413,9 @@ export function RfqSection({
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-display text-lg font-bold text-slate-900">
-                Draf Kontrak Digital Terkunci ({lockedAllocations.length})
+                {t.rfq.lockedHeading(lockedAllocations.length)}
               </h3>
-              <p className="text-xs text-slate-500">
-                Stok katalog telah dikurangi sesuai alokasi tersimpan di perangkat ini.
-              </p>
+              <p className="text-xs text-slate-500">{t.rfq.lockedDesc}</p>
             </div>
             <button
               type="button"
@@ -422,7 +423,7 @@ export function RfqSection({
               className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-indo-red hover:text-indo-red"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Reset Stok Simulasi</span>
+              <span>{t.rfq.resetBtn}</span>
             </button>
           </div>
 
@@ -430,12 +431,12 @@ export function RfqSection({
             <table className="w-full min-w-[640px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                  <th className="py-2.5 pr-4">No. Draf</th>
-                  <th className="py-2.5 pr-4">Komoditas</th>
-                  <th className="py-2.5 pr-4">Skema</th>
-                  <th className="py-2.5 pr-4">Tujuan &amp; Target</th>
-                  <th className="py-2.5 pr-4 text-right">Volume</th>
-                  <th className="py-2.5 text-right">Estimasi FOB</th>
+                  <th className="py-2.5 pr-4">{t.rfq.colCode}</th>
+                  <th className="py-2.5 pr-4">{t.rfq.colCommodity}</th>
+                  <th className="py-2.5 pr-4">{t.rfq.colScheme}</th>
+                  <th className="py-2.5 pr-4">{t.rfq.colDest}</th>
+                  <th className="py-2.5 pr-4 text-right">{t.rfq.colVolume}</th>
+                  <th className="py-2.5 text-right">{t.rfq.colFob}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -449,14 +450,14 @@ export function RfqSection({
                     </td>
                     <td className="py-3 pr-4 text-xs text-slate-600">
                       {contract.isSplitOrder
-                        ? `Split-Order (${contract.allocations.length} pemasok)`
-                        : 'Pemasok Tunggal'}
+                        ? t.rfq.splitLabel(contract.allocations.length)
+                        : t.rfq.singleLabel}
                     </td>
                     <td className="py-3 pr-4 text-xs text-slate-600">
-                      {contract.port} · {contract.timeline}
+                      {contract.port} · {translateTimelineOption(contract.timeline, locale)}
                     </td>
                     <td className="py-3 pr-4 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
-                      {contract.allocatedVolume} Ton
+                      {contract.allocatedVolume} {t.hero.tonUnit}
                     </td>
                     <td className="py-3 text-right font-mono text-xs font-semibold text-emerald-700 tabular-nums">
                       {formatUsd(contract.totalUsd)}

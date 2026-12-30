@@ -7,6 +7,8 @@ import {
   validateSignUpInput,
   type RegisteredAccount,
 } from '../utils/auth';
+import { translateRole } from '../utils/i18n';
+import { useI18n } from '../context/I18nContext';
 
 export type LoginMode = 'buyer' | 'partner';
 export type AuthTab = 'login' | 'signup';
@@ -37,6 +39,7 @@ export function LoginModal({
   onLogin,
   onSignUp,
 }: LoginModalProps) {
+  const { locale, t } = useI18n();
   const [authTab, setAuthTab] = useState<AuthTab>(initialTab);
   const [partnerRole, setPartnerRole] = useState<PartnerRole>('Pemasok / Produsen Nasional');
   const [companyName, setCompanyName] = useState('');
@@ -64,6 +67,14 @@ export function LoginModal({
   const isSignUp = authTab === 'signup';
   const resolvedRole: PartnerRole = isBuyer ? BUYER_ROLE : partnerRole;
 
+  function translateAuthError(raw: string | null): string {
+    if (!raw) return t.toasts.requestFailed;
+    if (raw.includes('email')) return raw.includes('terdaftar') ? t.login.errEmailExists : t.login.errInvalidEmail;
+    if (raw.includes('sandi')) return raw.includes('sesuai') ? t.login.errWrongPassword : t.login.errShortPassword;
+    if (raw.includes('perusahaan')) return t.login.errShortCompany;
+    return raw;
+  }
+
   function handleTabChange(nextTab: AuthTab) {
     setAuthTab(nextTab);
     setError(null);
@@ -80,7 +91,7 @@ export function LoginModal({
         existingAccounts: accounts,
       });
       if (!validation.valid) {
-        setError(validation.error);
+        setError(translateAuthError(validation.error));
         return;
       }
       setError(null);
@@ -98,7 +109,7 @@ export function LoginModal({
 
     const validation = validateLoginInput(email, password, accounts);
     if (!validation.valid) {
-      setError(validation.error);
+      setError(translateAuthError(validation.error));
       return;
     }
 
@@ -130,7 +141,7 @@ export function LoginModal({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Tutup modal autentikasi"
+          aria-label={t.login.closeAria}
           className="absolute right-4 top-4 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
         >
           <X className="h-5 w-5" aria-hidden="true" />
@@ -151,16 +162,14 @@ export function LoginModal({
         <h2 id="login-modal-title" className="font-display text-xl font-extrabold text-slate-900">
           {isBuyer
             ? isSignUp
-              ? 'Daftar Akun Buyer'
-              : 'Masuk Buyer Console'
+              ? t.login.buyerSignupTitle
+              : t.login.buyerLoginTitle
             : isSignUp
-              ? 'Daftar Portal Mitra'
-              : 'Portal Mitra & Auditor'}
+              ? t.login.partnerSignupTitle
+              : t.login.partnerLoginTitle}
         </h2>
         <p className="mt-1 text-sm text-slate-500">
-          {isBuyer
-            ? 'Kelola permintaan RFQ, kontrak escrow, dan dokumen ekspor Anda.'
-            : 'Akses operasional pemasok nasional atau verifikasi audit KYB.'}
+          {isBuyer ? t.login.buyerSubtitle : t.login.partnerSubtitle}
         </p>
 
         {contextMessage && (
@@ -177,7 +186,7 @@ export function LoginModal({
         {/* Segmented Tabs: Masuk / Daftar Akun */}
         <div
           role="tablist"
-          aria-label="Pilih masuk atau daftar akun"
+          aria-label={t.login.tabAria}
           className="mt-5 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1"
         >
           <button
@@ -191,7 +200,7 @@ export function LoginModal({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Masuk
+            {t.login.tabLogin}
           </button>
           <button
             type="button"
@@ -204,7 +213,7 @@ export function LoginModal({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Daftar Akun
+            {t.login.tabSignup}
           </button>
         </div>
 
@@ -215,7 +224,7 @@ export function LoginModal({
                 htmlFor="login-role"
                 className="mb-1 block text-xs font-bold text-slate-700"
               >
-                Peran Akun
+                {t.login.roleLabel}
               </label>
               <div className="relative">
                 <select
@@ -226,7 +235,7 @@ export function LoginModal({
                 >
                   {PARTNER_ROLES.map((r) => (
                     <option key={r} value={r}>
-                      {r}
+                      {translateRole(r, locale)}
                     </option>
                   ))}
                 </select>
@@ -244,14 +253,16 @@ export function LoginModal({
                 htmlFor="signup-company"
                 className="mb-1 block text-xs font-bold text-slate-700"
               >
-                Nama Perusahaan
+                {t.login.companyLabel}
               </label>
               <input
                 id="signup-company"
                 type="text"
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
-                placeholder={isBuyer ? 'PT Global Spice Trading' : 'CV Rempah Nusantara'}
+                placeholder={
+                  isBuyer ? t.login.companyPlaceholderBuyer : t.login.companyPlaceholderPartner
+                }
                 required
                 className="min-h-[42px] w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
               />
@@ -263,14 +274,14 @@ export function LoginModal({
               htmlFor="login-email"
               className="mb-1 block text-xs font-bold text-slate-700"
             >
-              {isBuyer ? 'Email Perusahaan Pembeli' : 'Email Korporat Mitra'}
+              {isBuyer ? t.login.emailLabelBuyer : t.login.emailLabelPartner}
             </label>
             <input
               id="login-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={isBuyer ? 'buyer@perusahaan.com' : 'nama@perusahaan.co.id'}
+              placeholder={isBuyer ? t.login.emailPlaceholderBuyer : t.login.emailPlaceholderPartner}
               required
               className="min-h-[42px] w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
             />
@@ -281,14 +292,14 @@ export function LoginModal({
               htmlFor="login-password"
               className="mb-1 block text-xs font-bold text-slate-700"
             >
-              Kata Sandi
+              {t.login.passwordLabel}
             </label>
             <input
               id="login-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={isSignUp ? 'Minimal 6 karakter' : '••••••••'}
+              placeholder={isSignUp ? t.login.passwordPlaceholderSignup : '••••••••'}
               required
               className="min-h-[42px] w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
             />
@@ -311,14 +322,14 @@ export function LoginModal({
             {isSignUp
               ? isBuyer
                 ? contextMessage
-                  ? 'Daftar & Lanjutkan RFQ'
-                  : 'Daftar Akun Buyer'
-                : 'Daftar Akun Mitra'
+                  ? t.login.submitBuyerSignupRfq
+                  : t.login.submitBuyerSignup
+                : t.login.submitPartnerSignup
               : isBuyer
                 ? contextMessage
-                  ? 'Masuk & Lanjutkan RFQ'
-                  : 'Masuk ke Buyer Console'
-                : 'Masuk ke Portal Mitra'}
+                  ? t.login.submitBuyerLoginRfq
+                  : t.login.submitBuyerLogin
+                : t.login.submitPartnerLogin}
           </button>
 
           <div className="space-y-3 border-t border-slate-100 pt-3">
@@ -338,18 +349,18 @@ export function LoginModal({
                 }}
                 className="min-h-[38px] w-full cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-indo-red hover:bg-indo-red-light hover:text-indo-red"
               >
-                {isBuyer ? 'Isi Cepat Akun Demo Pembeli' : 'Isi Cepat Akun Demo Pemasok'}
+                {isBuyer ? t.login.demoBuyerBtn : t.login.demoPartnerBtn}
               </button>
             )}
 
             <p className="text-center text-xs text-slate-500">
-              {isBuyer ? 'Anda pemasok atau auditor?' : 'Ingin membeli komoditas?'}{' '}
+              {isBuyer ? t.login.switchToPartnerPrompt : t.login.switchToBuyerPrompt}{' '}
               <button
                 type="button"
                 onClick={() => onSwitchMode(isBuyer ? 'partner' : 'buyer')}
                 className="cursor-pointer font-semibold text-indo-red hover:underline"
               >
-                {isBuyer ? 'Masuk sebagai Mitra' : 'Masuk sebagai Buyer'}
+                {isBuyer ? t.login.switchToPartnerBtn : t.login.switchToBuyerBtn}
               </button>
             </p>
           </div>

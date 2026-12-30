@@ -14,6 +14,8 @@ import {
   type MatchingPriority,
   type RfqMatchResult,
 } from '../../utils/matching';
+import { translateTimelineOption } from '../../utils/i18n';
+import { useI18n } from '../../context/I18nContext';
 
 interface BuyerRfqViewProps {
   commodities: Commodity[];
@@ -50,6 +52,7 @@ export function BuyerRfqView({
   onSubmitMatch,
   onLockAllocationAndTrack,
 }: BuyerRfqViewProps) {
+  const { locale, t } = useI18n();
   const selectedCommodity = commodities.find((c) => c.id === selectedCommodityId);
   const availableStock = selectedCommodity ? getCommodityAvailableStock(selectedCommodity) : 0;
 
@@ -62,16 +65,12 @@ export function BuyerRfqView({
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900">
-          Buat Permintaan RFQ
+          {t.buyer.rfq.title}
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Cocokkan volume kebutuhan Anda dengan gudang pemasok terverifikasi dan kunci alokasi
-          langsung menjadi draf kontrak.
-        </p>
+        <p className="mt-1 text-sm text-slate-600">{t.buyer.rfq.subtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        {/* Form Langkah Mudah */}
         <form
           onSubmit={handleSubmit}
           noValidate
@@ -82,7 +81,7 @@ export function BuyerRfqView({
               htmlFor="buyer-rfq-commodity"
               className="mb-1.5 block text-xs font-semibold text-slate-700"
             >
-              1. Pilih Komoditas
+              1. {t.buyer.rfq.commodityLabel}
             </label>
             <div className="relative">
               <select
@@ -93,7 +92,7 @@ export function BuyerRfqView({
               >
                 {commodities.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} (Stok: {getCommodityAvailableStock(c)} T · MOQ {c.moq} T)
+                    {c.name} ({t.buyer.rfq.stockInline(getCommodityAvailableStock(c), c.moq)})
                   </option>
                 ))}
               </select>
@@ -104,8 +103,12 @@ export function BuyerRfqView({
             </div>
             {selectedCommodity && (
               <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
-                Stok siap ekspor: <strong className="text-slate-800">{availableStock} Ton</strong> ·
-                FOB acuan {formatUsd(selectedCommodity.priceFobPerTon)}/Ton · {selectedCommodity.leadTimeDays}
+                {t.buyer.catalog.stockLabel}:{' '}
+                <strong className="text-slate-800">
+                  {availableStock} {t.hero.tonUnit}
+                </strong>{' '}
+                · FOB {formatUsd(selectedCommodity.priceFobPerTon)}/{t.hero.tonUnit} ·{' '}
+                {selectedCommodity.leadTimeDays}
               </p>
             )}
           </div>
@@ -116,7 +119,7 @@ export function BuyerRfqView({
                 htmlFor="buyer-rfq-volume"
                 className="mb-1.5 block text-xs font-semibold text-slate-700"
               >
-                2. Volume (Ton)
+                2. {t.buyer.rfq.volumeLabel}
               </label>
               <input
                 id="buyer-rfq-volume"
@@ -126,7 +129,7 @@ export function BuyerRfqView({
                 step={1}
                 value={volumeInput}
                 onChange={(e) => onVolumeChange(e.target.value)}
-                placeholder="Mis. 45"
+                placeholder={t.rfq.volumePlaceholder}
                 className="min-h-[42px] w-full rounded-lg border border-slate-300 px-3.5 py-2 font-mono text-sm text-slate-900 tabular-nums focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
                 required
               />
@@ -137,7 +140,7 @@ export function BuyerRfqView({
                 htmlFor="buyer-rfq-timeline"
                 className="mb-1.5 block text-xs font-semibold text-slate-700"
               >
-                3. Target Kirim
+                3. {t.buyer.rfq.timelineLabel}
               </label>
               <div className="relative">
                 <select
@@ -146,9 +149,9 @@ export function BuyerRfqView({
                   onChange={(e) => onTimelineChange(e.target.value)}
                   className="min-h-[42px] w-full appearance-none rounded-lg border border-slate-300 bg-white py-2 pl-3.5 pr-10 text-sm text-slate-900 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
                 >
-                  <option value="14 Hari">Segera (14 Hari)</option>
-                  <option value="30 Hari">Standar (30 Hari)</option>
-                  <option value="60 Hari">Kontrak (60 Hari)</option>
+                  <option value="14 Hari">{translateTimelineOption('14 Hari', locale)}</option>
+                  <option value="30 Hari">{translateTimelineOption('30 Hari', locale)}</option>
+                  <option value="60 Hari">{translateTimelineOption('60 Hari', locale)}</option>
                 </select>
                 <ChevronDown
                   className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -160,11 +163,11 @@ export function BuyerRfqView({
 
           <div>
             <span className="mb-1.5 block text-xs font-semibold text-slate-700">
-              4. Prioritas Pencocokan
+              4. {t.buyer.rfq.priorityLabel}
             </span>
             <div
               role="group"
-              aria-label="Prioritas pencocokan buyer"
+              aria-label={t.buyer.rfq.priorityLabel}
               className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1"
             >
               <button
@@ -177,7 +180,7 @@ export function BuyerRfqView({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Skor KYB Tertinggi
+                {t.buyer.rfq.priorityScore}
               </button>
               <button
                 type="button"
@@ -189,7 +192,7 @@ export function BuyerRfqView({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Harga Termurah
+                {t.buyer.rfq.priorityPrice}
               </button>
             </div>
           </div>
@@ -199,14 +202,14 @@ export function BuyerRfqView({
               htmlFor="buyer-rfq-port"
               className="mb-1.5 block text-xs font-semibold text-slate-700"
             >
-              5. Pelabuhan Tujuan
+              5. {t.buyer.rfq.portLabel}
             </label>
             <input
               id="buyer-rfq-port"
               type="text"
               value={port}
               onChange={(e) => onPortChange(e.target.value)}
-              placeholder="Contoh: Rotterdam, Hamburg, Shanghai"
+              placeholder={t.buyer.rfq.portPlaceholder}
               className="min-h-[42px] w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indo-red focus:outline-none focus:ring-2 focus:ring-indo-red/20"
             />
           </div>
@@ -226,11 +229,11 @@ export function BuyerRfqView({
             className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-indo-red px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-indo-red-dark"
           >
             <GitMerge className="h-4 w-4" aria-hidden="true" />
-            <span>Hitung Alokasi Terbaik</span>
+            <span>{t.buyer.rfq.submitBtn}</span>
           </button>
         </form>
 
-        {/* Panel Hasil Pencocokan */}
+        {/* Match Result Panel */}
         <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-7">
           {!matchResult ? (
             <div className="flex min-h-[380px] flex-col items-center justify-center px-4 text-center">
@@ -238,24 +241,23 @@ export function BuyerRfqView({
                 <ShieldCheck className="h-6 w-6" aria-hidden="true" />
               </div>
               <h2 className="mt-4 font-display text-lg font-bold text-slate-900">
-                Hasil Alokasi Muncul di Sini
+                {t.buyer.rfq.readyTitle}
               </h2>
-              <p className="mt-1.5 max-w-md text-sm text-slate-600">
-                Tentukan volume (misalnya <strong className="text-slate-900">45 Ton</strong> pada
-                Pala Biji Kering) lalu klik <em>Hitung Alokasi Terbaik</em> untuk melihat pembagian
-                pemasok, rata-rata harga FOB, dan estimasi total kontrak.
-              </p>
+              <p className="mt-1.5 max-w-md text-sm text-slate-600">{t.buyer.rfq.readyDesc}</p>
             </div>
           ) : (
             <div className="space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
                   <h2 className="font-display text-lg font-bold text-slate-900">
-                    {matchResult.commodityName}
+                    {t.buyer.rfq.resultHeading(matchResult.commodityName)}
                   </h2>
                   <p className="mt-1 text-xs text-slate-500 tabular-nums">
-                    Permintaan {matchResult.requestedVolume} Ton · Target {matchResult.timeline} ·{' '}
-                    Tujuan {matchResult.port}
+                    {t.buyer.rfq.resultMeta(
+                      matchResult.requestedVolume,
+                      translateTimelineOption(matchResult.timeline, locale),
+                      matchResult.port,
+                    )}
                   </p>
                 </div>
                 <span
@@ -268,10 +270,10 @@ export function BuyerRfqView({
                   }`}
                 >
                   {matchResult.allocatedVolume === 0
-                    ? 'Stok Kosong'
+                    ? t.buyer.rfq.statusEmpty
                     : matchResult.isSplitOrder
-                      ? `Split-Order · ${matchResult.allocations.length} Pemasok`
-                      : 'Pemasok Tunggal'}
+                      ? `${t.buyer.rfq.statusSplit} · ${matchResult.allocations.length}`
+                      : t.buyer.rfq.statusSingle}
                 </span>
               </div>
 
@@ -282,13 +284,11 @@ export function BuyerRfqView({
                 </div>
               )}
 
-              {/* Garis visual pembagian volume */}
               {matchResult.allocatedVolume > 0 && (
                 <div className="space-y-2">
                   <div className="flex justify-between text-xs text-slate-500 tabular-nums">
-                    <span>Komposisi Alokasi</span>
                     <span>
-                      {matchResult.allocatedVolume} / {matchResult.requestedVolume} Ton terpenuhi
+                      {matchResult.allocatedVolume} / {matchResult.requestedVolume} {t.hero.tonUnit}
                     </span>
                   </div>
                   <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -303,7 +303,7 @@ export function BuyerRfqView({
                           key={line.id}
                           style={{ width: `${widthPct}%` }}
                           className={`${shade} h-full border-r border-white last:border-r-0`}
-                          title={`${line.code}: ${line.allocated} Ton`}
+                          title={`${line.code}: ${line.allocated} ${t.hero.tonUnit}`}
                         />
                       );
                     })}
@@ -316,10 +316,10 @@ export function BuyerRfqView({
                   <table className="w-full min-w-[440px] border-collapse text-left text-sm">
                     <thead>
                       <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                        <th className="py-2 pr-3">Pemasok</th>
-                        <th className="py-2 pr-3">Wilayah</th>
-                        <th className="py-2 pr-3 text-right">Volume</th>
-                        <th className="py-2 text-right">Subtotal FOB</th>
+                        <th className="py-2 pr-3">{t.buyer.contracts.colSupplier}</th>
+                        <th className="py-2 pr-3">{t.buyer.contracts.colRegion}</th>
+                        <th className="py-2 pr-3 text-right">{t.buyer.contracts.colVolume}</th>
+                        <th className="py-2 text-right">{t.buyer.contracts.colSubtotal}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -328,12 +328,13 @@ export function BuyerRfqView({
                           <td className="py-3 pr-3">
                             <p className="font-medium text-slate-900">{line.code}</p>
                             <p className="text-xs text-slate-500 tabular-nums">
-                              Skor {line.score} · {formatUsd(line.pricePerTon)}/Ton
+                              {t.buyer.rfq.scoreLabel} {line.score} · {formatUsd(line.pricePerTon)}/
+                              {t.hero.tonUnit}
                             </p>
                           </td>
                           <td className="py-3 pr-3 text-xs text-slate-600">{line.region}</td>
                           <td className="py-3 pr-3 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
-                            {line.allocated} Ton
+                            {line.allocated} {t.hero.tonUnit}
                           </td>
                           <td className="py-3 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
                             {formatUsd(line.subtotalUsd)}
@@ -348,14 +349,16 @@ export function BuyerRfqView({
               {matchResult.allocatedVolume > 0 && (
                 <div className="grid grid-cols-2 gap-4 rounded-xl bg-slate-50 p-4">
                   <div>
-                    <p className="text-xs text-slate-500">Rata-rata FOB Gabungan</p>
+                    <p className="text-xs text-slate-500">{t.buyer.rfq.avgFobLabel}</p>
                     <p className="mt-1 font-display text-xl font-extrabold text-slate-900 tabular-nums">
                       {formatUsd(matchResult.weightedAvgFobPerTon)}{' '}
-                      <span className="text-xs font-medium text-slate-500">/ Ton</span>
+                      <span className="text-xs font-medium text-slate-500">
+                        / {t.hero.tonUnit}
+                      </span>
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs text-slate-500">Estimasi Nilai Kontrak</p>
+                    <p className="text-xs text-slate-500">{t.buyer.rfq.estValueLabel}</p>
                     <p className="mt-1 font-display text-xl font-extrabold text-indo-red tabular-nums">
                       {formatUsd(matchResult.totalUsd)}
                     </p>
@@ -366,18 +369,12 @@ export function BuyerRfqView({
               {matchResult.remainingVolume > 0 ? (
                 <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>
-                    Kekurangan <strong>{matchResult.remainingVolume} Ton</strong> dari stok aktif.
-                    Anda tetap dapat mengunci alokasi yang tersedia.
-                  </span>
+                  <span>{t.buyer.rfq.shortageText(matchResult.remainingVolume)}</span>
                 </div>
               ) : (
                 <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-800">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>
-                    Seluruh volume ({matchResult.requestedVolume} Ton) siap dikunci ke dalam draf
-                    kontrak dengan perlindungan Escrow.
-                  </span>
+                  <span>{t.buyer.rfq.fulfilledText(matchResult.requestedVolume)}</span>
                 </div>
               )}
 
@@ -392,8 +389,9 @@ export function BuyerRfqView({
                 }`}
               >
                 <Lock className="h-4 w-4" aria-hidden="true" />
-                <span>Kunci Alokasi &amp; Lacak di Kontrak</span>
+                <span>{t.buyer.rfq.lockBtn}</span>
               </button>
+              <p className="text-center text-[11px] text-slate-400">{t.buyer.rfq.cancelNote}</p>
             </div>
           )}
         </div>

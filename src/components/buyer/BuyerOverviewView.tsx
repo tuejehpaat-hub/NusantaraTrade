@@ -12,11 +12,11 @@ import { formatUsd, getCommodityAvailableStock } from '../../utils/matching';
 import {
   CONTRACT_STAGES,
   computeBuyerSummary,
-  formatShortDate,
   getContractProgressPercent,
   getContractStage,
-  getStageDefinition,
 } from '../../utils/buyerConsole';
+import { formatLocalizedDate, getLocalizedStage, translateCategory } from '../../utils/i18n';
+import { useI18n } from '../../context/I18nContext';
 
 export type BuyerTab =
   | 'overview'
@@ -47,8 +47,9 @@ export function BuyerOverviewView({
   onSelectContract,
   onLoadSampleContracts,
 }: BuyerOverviewViewProps) {
+  const { locale, t } = useI18n();
   const summary = computeBuyerSummary(contracts);
-  const displayName = buyerEmail.split('@')[0] || 'Pembeli';
+  const displayName = buyerEmail.split('@')[0] || 'Buyer';
   const spotlightCommodities = commodities.slice(0, 3);
   const recentContracts = contracts.slice(0, 5);
 
@@ -62,19 +63,14 @@ export function BuyerOverviewView({
 
   return (
     <div className="space-y-6">
-      {/* Header sambutan sederhana */}
+      {/* Welcome header */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-medium text-slate-500">
-            Workspace Pembeli Internasional · Akun Simulasi
-          </p>
+          <p className="text-xs font-medium text-slate-500">{t.buyer.overview.eyebrow}</p>
           <h1 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-slate-900">
-            Selamat datang, {displayName}
+            {t.buyer.overview.greeting(displayName)}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Kelola pengadaan komoditas ekspor, pantau alokasi split-order, dan verifikasi dokumen
-            dalam satu layar.
-          </p>
+          <p className="mt-1 text-sm text-slate-600">{t.buyer.overview.subtitle}</p>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2.5">
@@ -83,48 +79,48 @@ export function BuyerOverviewView({
             onClick={() => onNavigateTab('catalog')}
             className="inline-flex min-h-[40px] cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition-colors hover:border-slate-400 hover:bg-slate-50"
           >
-            Lihat Katalog
+            {t.buyer.overview.viewCatalogBtn}
           </button>
           <button
             type="button"
             onClick={() => onNavigateTab('rfq')}
             className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-indo-red px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indo-red-dark"
           >
-            <span>Buat RFQ Baru</span>
+            <span>{t.buyer.overview.newRfqBtn}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {/* 4-column KPI strip with hairline dividers */}
+      {/* 4-column KPI strip */}
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 lg:grid-cols-4">
         <div className="bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">Kontrak Aktif</p>
+          <p className="text-xs font-medium text-slate-500">{t.buyer.overview.activeContracts}</p>
           <p className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums">
             {summary.activeContracts}
           </p>
           <p className="mt-1 text-xs text-slate-500 tabular-nums">
-            {summary.awaitingEscrowCount} menunggu escrow
+            {t.buyer.overview.awaitingEscrow(summary.awaitingEscrowCount)}
           </p>
         </div>
         <div className="bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">Dana Terlindungi Escrow</p>
+          <p className="text-xs font-medium text-slate-500">{t.buyer.overview.escrowProtected}</p>
           <p className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums">
             {formatUsd(summary.escrowProtectedUsd)}
           </p>
-          <p className="mt-1 text-xs text-emerald-700">Escrow · Inspeksi · Kirim</p>
+          <p className="mt-1 text-xs text-emerald-700">{t.buyer.overview.escrowStagesNote}</p>
         </div>
         <div className="bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">Total Volume Terkontrak</p>
+          <p className="text-xs font-medium text-slate-500">{t.buyer.overview.totalVolume}</p>
           <p className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums">
-            {summary.totalVolumeTon} Ton
+            {summary.totalVolumeTon} {t.hero.tonUnit}
           </p>
           <p className="mt-1 text-xs text-slate-500 tabular-nums">
-            {summary.totalContracts} total transaksi
+            {t.buyer.overview.totalTransactions(summary.totalContracts)}
           </p>
         </div>
         <div className="bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">Komoditas Favorit</p>
+          <p className="text-xs font-medium text-slate-500">{t.buyer.overview.favoriteCount}</p>
           <p className="mt-2 font-display text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums">
             {favoriteIds.length}
           </p>
@@ -133,21 +129,19 @@ export function BuyerOverviewView({
             onClick={() => onNavigateTab('favorites')}
             className="mt-1 cursor-pointer text-xs font-medium text-indo-red hover:underline"
           >
-            Buka daftar simpan
+            {t.buyer.overview.openSavedBtn}
           </button>
         </div>
       </div>
 
-      {/* Ringkasan Alur / Pipeline Tahapan */}
+      {/* Pipeline */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
           <div>
             <h2 className="font-display text-base font-bold text-slate-900">
-              Alur Pengadaan Ekspor Anda
+              {t.buyer.overview.pipelineTitle}
             </h2>
-            <p className="text-xs text-slate-500">
-              Distribusi kontrak berdasarkan tahap transaksi saat ini.
-            </p>
+            <p className="text-xs text-slate-500">{t.buyer.overview.pipelineSubtitle}</p>
           </div>
           {contracts.length > 0 && (
             <button
@@ -155,7 +149,7 @@ export function BuyerOverviewView({
               onClick={() => onNavigateTab('contracts')}
               className="cursor-pointer whitespace-nowrap text-xs font-semibold text-indo-red hover:underline"
             >
-              Kelola Semua Kontrak →
+              {t.buyer.overview.manageAllBtn}
             </button>
           )}
         </div>
@@ -163,11 +157,12 @@ export function BuyerOverviewView({
         <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-5">
           {CONTRACT_STAGES.map((stage, idx) => {
             const count = summary.stageCounts[stage.key];
+            const localizedStage = getLocalizedStage(stage.key, locale);
             return (
               <div key={stage.key} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span className="font-medium text-slate-700">
-                    {idx + 1}. {stage.shortLabel}
+                    {idx + 1}. {localizedStage.shortLabel}
                   </span>
                   <span className="font-mono font-semibold text-slate-900 tabular-nums">
                     {count}
@@ -192,16 +187,16 @@ export function BuyerOverviewView({
         </div>
       </div>
 
-      {/* Konten Utama: Kontrak Terbaru + Perlu Tindakan */}
+      {/* Recent contracts + Action focus */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-8">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="font-display text-base font-bold text-slate-900">
-              Transaksi &amp; Kontrak Terbaru
+              {t.buyer.overview.recentTitle}
             </h2>
             {contracts.length > 0 && (
               <span className="text-xs text-slate-500 tabular-nums">
-                {recentContracts.length} dari {contracts.length}
+                {t.buyer.overview.recentCount(recentContracts.length, contracts.length)}
               </span>
             )}
           </div>
@@ -210,19 +205,16 @@ export function BuyerOverviewView({
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-6 py-10 text-center">
               <Package className="h-8 w-8 text-slate-400" aria-hidden="true" />
               <h3 className="mt-3 font-display text-base font-bold text-slate-900">
-                Belum ada kontrak aktif
+                {t.buyer.overview.emptyTitle}
               </h3>
-              <p className="mt-1 max-w-md text-sm text-slate-600">
-                Ajukan permintaan RFQ pertama Anda untuk mengunci stok gudang terverifikasi, atau
-                muat 2 contoh kontrak untuk melihat alur pelacakan.
-              </p>
+              <p className="mt-1 max-w-md text-sm text-slate-600">{t.buyer.overview.emptyDesc}</p>
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => onNavigateTab('rfq')}
                   className="inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-lg bg-indo-red px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-indo-red-dark"
                 >
-                  Buat RFQ Pertama
+                  {t.buyer.overview.createFirstRfqBtn}
                 </button>
                 <button
                   type="button"
@@ -230,7 +222,7 @@ export function BuyerOverviewView({
                   className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-indo-red hover:text-indo-red"
                 >
                   <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Muat 2 Contoh Kontrak</span>
+                  <span>{t.buyer.overview.loadSamplesBtn}</span>
                 </button>
               </div>
             </div>
@@ -239,23 +231,20 @@ export function BuyerOverviewView({
               <table className="w-full min-w-[540px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-xs font-semibold text-slate-500">
-                    <th className="py-2.5 pr-4">Kontrak</th>
-                    <th className="py-2.5 pr-4">Komoditas</th>
-                    <th className="py-2.5 pr-4">Tahap</th>
-                    <th className="py-2.5 pr-4 text-right">Volume</th>
-                    <th className="py-2.5 text-right">Nilai FOB</th>
+                    <th className="py-2.5 pr-4">{t.buyer.overview.colContract}</th>
+                    <th className="py-2.5 pr-4">{t.buyer.overview.colCommodity}</th>
+                    <th className="py-2.5 pr-4">{t.buyer.overview.colStage}</th>
+                    <th className="py-2.5 pr-4 text-right">{t.buyer.overview.colVolume}</th>
+                    <th className="py-2.5 text-right">{t.buyer.overview.colFob}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {recentContracts.map((contract) => {
                     const stage = getContractStage(contract);
-                    const def = getStageDefinition(stage);
+                    const def = getLocalizedStage(stage, locale);
                     const pct = getContractProgressPercent(stage);
                     return (
-                      <tr
-                        key={contract.id}
-                        className="transition-colors hover:bg-slate-50/80"
-                      >
+                      <tr key={contract.id} className="transition-colors hover:bg-slate-50/80">
                         <td className="py-3 pr-4">
                           <button
                             type="button"
@@ -265,8 +254,8 @@ export function BuyerOverviewView({
                             {contract.contractCode}
                           </button>
                           <p className="text-[11px] text-slate-500">
-                            {formatShortDate(contract.createdAt)}
-                            {contract.isSample ? ' · Contoh' : ''}
+                            {formatLocalizedDate(contract.createdAt, locale)}
+                            {contract.isSample ? ` · ${t.buyer.overview.sampleTag}` : ''}
                           </p>
                         </td>
                         <td className="py-3 pr-4">
@@ -277,7 +266,9 @@ export function BuyerOverviewView({
                           <span className={`text-xs font-semibold ${stageColorText[stage]}`}>
                             {def.shortLabel}
                           </span>
-                          <p className="text-[11px] text-slate-500 tabular-nums">{pct}% selesai</p>
+                          <p className="text-[11px] text-slate-500 tabular-nums">
+                            {t.buyer.overview.pctDone(pct)}
+                          </p>
                         </td>
                         <td className="py-3 pr-4 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
                           {contract.allocatedVolume} T
@@ -294,14 +285,11 @@ export function BuyerOverviewView({
           )}
         </div>
 
-        {/* Checklist Tindakan Cepat */}
         <div className="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-4">
           <h2 className="font-display text-base font-bold text-slate-900">
-            Fokus Tindakan
+            {t.buyer.overview.focusTitle}
           </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Prioritas ringkas agar pengiriman berjalan tepat waktu.
-          </p>
+          <p className="mt-1 text-xs text-slate-500">{t.buyer.overview.focusSubtitle}</p>
 
           <ul className="mt-4 divide-y divide-slate-100 text-sm">
             <li className="flex items-start gap-3 py-3">
@@ -314,28 +302,24 @@ export function BuyerOverviewView({
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-slate-900">
                   {summary.awaitingEscrowCount > 0
-                    ? `${summary.awaitingEscrowCount} draf menunggu deposit Escrow`
-                    : 'Tidak ada draf tertunda'}
+                    ? t.buyer.overview.pendingDrafts(summary.awaitingEscrowCount)
+                    : t.buyer.overview.noPendingDrafts}
                 </p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Setor escrow simulasi untuk memicu inspeksi mutu pemasok.
-                </p>
+                <p className="mt-0.5 text-xs text-slate-500">{t.buyer.overview.pendingDraftsDesc}</p>
               </div>
             </li>
 
             <li className="flex items-start gap-3 py-3">
               <FileText className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <p className="font-medium text-slate-900">Brankas Dokumen Ekspor</p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Proforma Invoice, COA, PEB, COO, dan B/L otomatis terbuka per tahap.
-                </p>
+                <p className="font-medium text-slate-900">{t.buyer.overview.docVaultTitle}</p>
+                <p className="mt-0.5 text-xs text-slate-500">{t.buyer.overview.docVaultDesc}</p>
                 <button
                   type="button"
                   onClick={() => onNavigateTab('documents')}
                   className="mt-1.5 cursor-pointer text-xs font-semibold text-indo-red hover:underline"
                 >
-                  Cek Dokumen →
+                  {t.buyer.overview.checkDocsBtn}
                 </button>
               </div>
             </li>
@@ -343,10 +327,8 @@ export function BuyerOverviewView({
             <li className="flex items-start gap-3 py-3">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <p className="font-medium text-slate-900">Jaminan Pemasok Tier A</p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Seluruh harga dan stok di katalog berasal dari pemasok lolos audit KYB.
-                </p>
+                <p className="font-medium text-slate-900">{t.buyer.overview.tierAGuarantee}</p>
+                <p className="mt-0.5 text-xs text-slate-500">{t.buyer.overview.tierADesc}</p>
               </div>
             </li>
 
@@ -355,11 +337,9 @@ export function BuyerOverviewView({
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-slate-900 tabular-nums">
-                    {summary.completedContracts} pengapalan selesai
+                    {t.buyer.overview.completedCount(summary.completedContracts)}
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Seluruh dana diteruskan dan arsip dokumen tersedia.
-                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">{t.buyer.overview.completedDesc}</p>
                 </div>
               </li>
             )}
@@ -367,23 +347,21 @@ export function BuyerOverviewView({
         </div>
       </div>
 
-      {/* Pilihan Cepat Komoditas Ekspor */}
+      {/* Quick Order Featured */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-base font-bold text-slate-900">
-              Pemesanan Cepat Komoditas Unggulan
+              {t.buyer.overview.quickOrderTitle}
             </h2>
-            <p className="text-xs text-slate-500">
-              Pilih langsung untuk menghitung alokasi RFQ dan estimasi FOB.
-            </p>
+            <p className="text-xs text-slate-500">{t.buyer.overview.quickOrderSubtitle}</p>
           </div>
           <button
             type="button"
             onClick={() => onNavigateTab('catalog')}
             className="cursor-pointer whitespace-nowrap text-xs font-semibold text-indo-red hover:underline"
           >
-            Semua Komoditas ({commodities.length}) →
+            {t.buyer.overview.allCommoditiesBtn(commodities.length)}
           </button>
         </div>
 
@@ -405,7 +383,7 @@ export function BuyerOverviewView({
                 </div>
                 <div className="flex flex-1 flex-col p-4">
                   <p className="text-[11px] font-medium text-slate-500">
-                    {item.category} · HS {item.hsCode}
+                    {translateCategory(item.category, locale)} · HS {item.hsCode}
                   </p>
                   <h3 className="mt-1 font-display text-sm font-bold text-slate-900">
                     {item.name}
@@ -413,10 +391,13 @@ export function BuyerOverviewView({
                   <div className="mt-2 flex items-baseline justify-between gap-2">
                     <span className="font-mono text-sm font-bold text-indo-red tabular-nums">
                       {formatUsd(item.priceFobPerTon)}
-                      <span className="font-sans text-xs font-normal text-slate-500"> / Ton</span>
+                      <span className="font-sans text-xs font-normal text-slate-500">
+                        {' '}
+                        {t.catalog.perTonFob}
+                      </span>
                     </span>
                     <span className="font-mono text-xs text-slate-600 tabular-nums">
-                      Stok {stock} T
+                      {t.buyer.overview.stockLabel} {stock} T
                     </span>
                   </div>
                   <button
@@ -424,7 +405,7 @@ export function BuyerOverviewView({
                     onClick={() => onStartRfq(item.id)}
                     className="mt-4 min-h-[38px] w-full cursor-pointer whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-indo-red"
                   >
-                    Ajukan RFQ
+                    {t.buyer.overview.requestRfqBtn}
                   </button>
                 </div>
               </div>
