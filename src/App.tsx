@@ -37,6 +37,15 @@ import {
   type RegisteredAccount,
   type SessionInfo,
 } from './utils/auth';
+import {
+  addSupplierSlot,
+  DEFAULT_KYB_DOCUMENTS,
+  DEFAULT_PARTNER_PROFILE,
+  updateSupplierSlot,
+  type KybDocumentRecord,
+  type PartnerProfile,
+  type PartnerTab,
+} from './utils/partnerConsole';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { CatalogSection } from './components/CatalogSection';
@@ -48,12 +57,15 @@ import { ProductDetailModal } from './components/ProductDetailModal';
 import { Toast } from './components/Toast';
 import { BuyerConsole } from './components/buyer/BuyerConsole';
 import type { BuyerTab } from './components/buyer/BuyerOverviewView';
+import { PartnerConsole } from './components/partner/PartnerConsole';
 
 const STORAGE_KEY_COMMODITIES = 'nusantaratrade_commodities_v2';
 const STORAGE_KEY_CONTRACTS = 'nusantaratrade_contracts_v1';
 const STORAGE_KEY_SESSION = 'nusantaratrade_session_v1';
 const STORAGE_KEY_FAVORITES = 'nusantaratrade_favorites_v1';
 const STORAGE_KEY_ACCOUNTS = 'nusantaratrade_accounts_v1';
+const STORAGE_KEY_KYB_DOCS = 'nusantaratrade_kyb_docs_v1';
+const STORAGE_KEY_PARTNER_PROFILE = 'nusantaratrade_partner_profile_v1';
 
 function loadFromStorage<T>(key: string, fallback: T): T {
   try {
@@ -72,14 +84,34 @@ function loadCommoditiesWithMetadata(): Commodity[] {
   return INITIAL_COMMODITIES.map((base) => {
     const match = saved.find((s) => s.id === base.id);
     if (!match || !Array.isArray(match.suppliers)) return base;
+
+    const baseIds = new Set(base.suppliers.map((s) => s.id));
+    const mergedBaseSuppliers = base.suppliers.map((sup) => {
+      const savedSup = match.suppliers.find((s) => s.id === sup.id);
+      if (!savedSup) return sup;
+      return {
+        ...sup,
+        maxCap: typeof savedSup.maxCap === 'number' ? Math.max(0, savedSup.maxCap) : sup.maxCap,
+        pricePerTon:
+          typeof savedSup.pricePerTon === 'number' && savedSup.pricePerTon > 0
+            ? savedSup.pricePerTon
+            : sup.pricePerTon,
+      };
+    });
+
+    const addedSuppliers = match.suppliers.filter(
+      (s) => s && typeof s.id === 'string' && !baseIds.has(s.id) && typeof s.maxCap === 'number',
+    );
+    const allSuppliers = [...mergedBaseSuppliers, ...addedSuppliers];
+    const lowestPrice =
+      allSuppliers.length > 0
+        ? Math.min(...allSuppliers.map((s) => s.pricePerTon))
+        : base.priceFobPerTon;
+
     return {
       ...base,
-      suppliers: base.suppliers.map((sup) => {
-        const savedSup = match.suppliers.find((s) => s.id === sup.id);
-        return savedSup && typeof savedSup.maxCap === 'number'
-          ? { ...sup, maxCap: Math.max(0, savedSup.maxCap) }
-          : sup;
-      }),
+      suppliers: allSuppliers,
+      priceFobPerTon: lowestPrice,
     };
   });
 }
@@ -98,8 +130,15 @@ export default function App() {
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() =>
     loadFromStorage<string[]>(STORAGE_KEY_FAVORITES, []),
   );
+  const [kybDocs, setKybDocs] = useState<KybDocumentRecord[]>(() =>
+    loadFromStorage<KybDocumentRecord[]>(STORAGE_KEY_KYB_DOCS, DEFAULT_KYB_DOCUMENTS),
+  );
+  const [partnerProfile, setPartnerProfile] = useState<PartnerProfile>(() =>
+    loadFromStorage<PartnerProfile>(STORAGE_KEY_PARTNER_PROFILE, DEFAULT_PARTNER_PROFILE),
+  );
   const [viewingPublicStorefront, setViewingPublicStorefront] = useState(false);
   const [buyerTab, setBuyerTab] = useState<BuyerTab>('overview');
+  const [partnerTab, setPartnerTab] = useState<PartnerTab>('overview');
 
   // Catalog search, mode, category & sort
   const [activeCategory, setActiveCategory] = useState<CommodityCategory>('Semua');
@@ -162,6 +201,22 @@ export default function App() {
 
   useEffect(() => {
     try {
+      window.localStorage.setItem(STORAGE_KEY_KYB_DOCS, JSON.stringify(kybDocs));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [kybDocs]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY_PARTNER_PROFILE, JSON.stringify(partnerProfile));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [partnerProfile]);
+
+  useEffect(() => {
+    try {
       if (activeSession) {
         window.localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(activeSession));
       } else {
@@ -212,6 +267,8 @@ export default function App() {
 
   const isBuyerAuthenticated = !shouldRequireBuyerAuthForRfq(activeSession);
   const isBuyerConsoleActive = isBuyerAuthenticated && !viewingPublicStorefront;
+  const isPartnerConsoleActive =
+    Boolean(activeSession && activeSession.role !== BUYER_ROLE) && !viewingPublicStorefront;
 
   function handleQuickSearch(term: string) {
     setSearchMode('products');
@@ -374,7 +431,7 @@ export default function App() {
     showToast(`${target.contractCode} diperbarui ke tahap ${nextDef.label}.`);
   }
 
-  function handleLoadSampleContracts() {
+  function handleLoadSampleContracts(context: 'buyer' | 'partner' = 'buyer') {
     setLockedAllocations((prev) => {
       const existingCodes = new Set(prev.map((c) => c.contractCode));
       const samples = createSampleBuyerContracts().filter(
@@ -383,7 +440,11 @@ export default function App() {
       if (samples.length === 0) return prev;
       return [...samples, ...prev];
     });
-    showToast('2 contoh kontrak dimuat ke Buyer Console.');
+    showToast(
+      context === 'partner'
+        ? '2 contoh pesanan dimuat ke Console Mitra.'
+        : '2 contoh kontrak dimuat ke Buyer Console.',
+    );
   }
 
   function handleToggleFavorite(commodityId: string) {
@@ -394,6 +455,68 @@ export default function App() {
         : [...prev, commodityId],
     );
     showToast(exists ? 'Dihapus dari daftar favorit.' : 'Disimpan ke daftar favorit.');
+  }
+
+  function handleUpdateSupplierSlot(
+    commodityId: string,
+    supplierId: string,
+    updates: { maxCap: number; pricePerTon: number },
+  ): string | null {
+    const result = updateSupplierSlot(commodities, commodityId, supplierId, updates);
+    if (result.error) return result.error;
+    setCommodities(result.commodities);
+    showToast(`Stok & harga gudang #${supplierId} diperbarui.`);
+    return null;
+  }
+
+  function handleAddSupplierSlot(
+    commodityId: string,
+    slot: { region: string; maxCap: number; pricePerTon: number },
+  ): string | null {
+    const result = addSupplierSlot(commodities, commodityId, slot);
+    if (result.error) return result.error;
+    setCommodities(result.commodities);
+    showToast(`Gudang baru #${result.createdSupplierId} ditambahkan ke katalog.`);
+    return null;
+  }
+
+  function handleUploadKybDoc(docId: string) {
+    const today = new Date().toISOString().slice(0, 10);
+    setKybDocs((prev) =>
+      prev.map((doc) =>
+        doc.id === docId
+          ? {
+              ...doc,
+              status: 'pending',
+              updatedAt: today,
+              expiryLabel: 'Menunggu Verifikasi Auditor',
+            }
+          : doc,
+      ),
+    );
+    showToast('Dokumen diperbarui (simulasi) & dikirim ke antrean audit.');
+  }
+
+  function handleVerifyKybDoc(docId: string) {
+    const today = new Date().toISOString().slice(0, 10);
+    setKybDocs((prev) =>
+      prev.map((doc) =>
+        doc.id === docId
+          ? {
+              ...doc,
+              status: 'verified',
+              updatedAt: today,
+              expiryLabel: 'Disetujui Auditor 2026',
+            }
+          : doc,
+      ),
+    );
+    showToast('Dokumen KYB disetujui.');
+  }
+
+  function handleSavePartnerProfile(next: PartnerProfile) {
+    setPartnerProfile(next);
+    showToast('Profil perusahaan & rekening escrow disimpan.');
   }
 
   function handleResetSimulations() {
@@ -457,7 +580,9 @@ export default function App() {
       completeBuyerRedirect(intent, 'Selamat datang di Buyer Console.');
     } else {
       setPendingRfqIntent(null);
-      showToast(`Simulasi masuk berhasil sebagai ${payload.role}.`);
+      setViewingPublicStorefront(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('Selamat datang di Console Mitra.');
     }
   }
 
@@ -487,6 +612,9 @@ export default function App() {
       completeBuyerRedirect(intent, `Akun ${payload.companyName} berhasil dibuat.`);
     } else {
       setPendingRfqIntent(null);
+      setPartnerProfile((prev) => ({ ...prev, companyName: payload.companyName }));
+      setViewingPublicStorefront(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast(`Akun mitra ${payload.companyName} berhasil dibuat.`);
     }
   }
@@ -544,9 +672,33 @@ export default function App() {
           onLockAllocation={handleLockAllocation}
           onResetSimulations={handleResetSimulations}
           onAdvanceContractStage={handleAdvanceContractStage}
-          onLoadSampleContracts={handleLoadSampleContracts}
+          onLoadSampleContracts={() => handleLoadSampleContracts('buyer')}
           onToggleFavorite={handleToggleFavorite}
           onViewCommodityDetail={(item) => setDetailCommodityId(item.id)}
+          onOpenPublicStorefront={() => {
+            setViewingPublicStorefront(true);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onLogout={handleLogout}
+        />
+      ) : isPartnerConsoleActive && activeSession ? (
+        <PartnerConsole
+          partnerEmail={activeSession.email}
+          partnerRole={activeSession.role}
+          companyName={activeSession.companyName}
+          activeTab={partnerTab}
+          onTabChange={setPartnerTab}
+          commodities={commodities}
+          contracts={lockedAllocations}
+          kybDocs={kybDocs}
+          profile={partnerProfile}
+          onUpdateSlot={handleUpdateSupplierSlot}
+          onAddSlot={handleAddSupplierSlot}
+          onAdvanceContractStage={handleAdvanceContractStage}
+          onLoadSampleOrders={() => handleLoadSampleContracts('partner')}
+          onUploadKybDoc={handleUploadKybDoc}
+          onVerifyKybDoc={handleVerifyKybDoc}
+          onSaveProfile={handleSavePartnerProfile}
           onOpenPublicStorefront={() => {
             setViewingPublicStorefront(true);
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -568,6 +720,10 @@ export default function App() {
               setLoginModalMode('partner');
             }}
             onOpenBuyerConsole={() => {
+              setViewingPublicStorefront(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenPartnerConsole={() => {
               setViewingPublicStorefront(false);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}

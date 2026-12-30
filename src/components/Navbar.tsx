@@ -7,6 +7,7 @@ interface NavbarProps {
   onOpenBuyerLogin: () => void;
   onOpenPartnerLogin: () => void;
   onOpenBuyerConsole?: () => void;
+  onOpenPartnerConsole?: () => void;
   onLogout: () => void;
 }
 
@@ -22,6 +23,7 @@ export function Navbar({
   onOpenBuyerLogin,
   onOpenPartnerLogin,
   onOpenBuyerConsole,
+  onOpenPartnerConsole,
   onLogout,
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -69,6 +71,15 @@ export function Navbar({
                 >
                   <ShoppingBag className="h-4 w-4" aria-hidden="true" />
                   <span>Buyer Console</span>
+                </button>
+              ) : onOpenPartnerConsole ? (
+                <button
+                  type="button"
+                  onClick={onOpenPartnerConsole}
+                  className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indo-red/40"
+                >
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  <span>Console Mitra</span>
                 </button>
               ) : (
                 <button
