@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NusantaraTrade B2B — Platform Aggregator Ekspor Terverifikasi Nasional</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        indoRed: '#C8102E',
+                        indoRedDark: '#9B0B22',
+                        indoRedLight: '#FDF2F4',
+                        indoSurface: '#F8FAFC',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8FAFC;
+            color: #0F172A;
+        }
+        /* Animasi halus untuk indikator live IoT */
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(1.25); }
+        }
+        .live-dot {
+            animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        /* Scrollbar halus */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-indoRed selection:text-white">
+
+    <!-- Pita Bendera Merah Putih di Bagian Paling Atas -->
+    <div class="w-full flex flex-col sticky top-0 z-50">
+        <div class="w-full h-1.5 bg-indoRed"></div>
+        <div class="w-full h-1.5 bg-white border-b border-slate-200/80"></div>
+
+        <!-- Navbar Sticky -->
+        <header class="w-full bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16 md:h-20">
+                    <!-- Logo -->
+                    <a href="#beranda" class="flex items-center gap-3 group">
+                        <div class="w-10 h-10 rounded-xl bg-indoRed flex items-center justify-center shadow-md shadow-indoRed/20 group-hover:scale-105 transition-transform">
+                            <i data-lucide="globe-2" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-lg md:text-xl font-extrabold tracking-tight text-slate-900 leading-none">
+                                Nusantara<span class="text-indoRed">Trade</span>
+                            </span>
+                            <span class="text-[10px] md:text-[11px] font-semibold uppercase tracking-widest text-slate-500 mt-1">
+                                B2B Export Aggregator
+                            </span>
+                        </div>
+                    </a>
+
+                    <!-- Desktop Menu -->
+                    <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
+                        <a href="#beranda" class="hover:text-indoRed transition-colors">Beranda</a>
+                        <a href="#katalog" class="hover:text-indoRed transition-colors">Katalog &amp; Stok</a>
+                        <a href="#verifikasi" class="hover:text-indoRed transition-colors">Verifikasi &amp; Trust Score</a>
+                        <a href="#rfq" class="hover:text-indoRed transition-colors">RFQ / Pencocokan Otomatis</a>
+                    </nav>
+
+                    <!-- Action Buttons -->
+                    <div class="flex items-center gap-3">
+                        <button onclick="openModal('loginModal')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-indoRed text-white text-sm font-semibold transition-all shadow-sm active:scale-95">
+                            <i data-lucide="shield-check" class="w-4 h-4"></i>
+                            <span>Masuk Mitra</span>
+                        </button>
+                        <!-- Mobile Menu Button -->
+                        <button id="mobileMenuBtn" class="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100" aria-label="Buka Menu">
+                            <i data-lucide="menu" class="w-6 h-6"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Dropdown Menu -->
+            <div id="mobileMenu" class="hidden md:hidden bg-white border-t border-slate-100 px-4 py-3 space-y-2 shadow-lg">
+                <a href="#beranda" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-indoRedLight hover:text-indoRed">Beranda</a>
+                <a href="#katalog" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-indoRedLight hover:text-indoRed">Katalog &amp; Stok</a>
+                <a href="#verifikasi" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-indoRedLight hover:text-indoRed">Verifikasi &amp; Trust Score</a>
+                <a href="#rfq" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-indoRedLight hover:text-indoRed">RFQ / Pencocokan Otomatis</a>
+            </div>
+        </header>
+    </div>
+
+    <main>
+        <!-- Hero Banner -->
+        <section id="beranda" class="relative overflow-hidden bg-gradient-to-br from-white via-indoRedLight/60 to-white border-b border-slate-200/80">
+            <!-- Dekorasi Latar Belakang Halus -->
+            <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-indoRed/5 blur-3xl pointer-events-none"></div>
+            <div class="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-indoRed via-white to-indoRed opacity-30"></div>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-24 relative z-10">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                    <div class="lg:col-span-7 space-y-6">
+                        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-indoRed/20 shadow-sm text-xs font-semibold text-indoRed">
+                            <span class="w-2 h-2 rounded-full bg-indoRed live-dot"></span>
+                            Infrastruktur Agregator Ekspor Nasional Terstandarisasi
+                        </div>
+                        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-[1.15]">
+                            Menghubungkan Komoditas Unggulan <span class="text-indoRed">Indonesia</span> ke Pasar Global Secara Transparan
+                        </h1>
+                        <p class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
+                            Platform B2B netral yang menyatukan pemasok dan produsen terverifikasi di seluruh Nusantara dengan pembeli internasional. Dilengkapi audit legalitas otomatis, pemantauan stok real-time anti-manipulasi, dan jaminan pembayaran <em>escrow</em>.
+                        </p>
+                        <div class="flex flex-wrap gap-3 pt-2">
+                            <a href="#katalog" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-indoRed hover:bg-indoRedDark text-white font-semibold text-sm sm:text-base shadow-lg shadow-indoRed/25 transition-all active:scale-95">
+                                <i data-lucide="package-search" class="w-5 h-5"></i>
+                                Jelajahi Katalog &amp; Stok
+                            </a>
+                            <a href="#rfq" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-sm sm:text-base shadow-sm transition-all active:scale-95">
+                                <i data-lucide="sparkles" class="w-5 h-5 text-indoRed"></i>
+                                Ajukan RFQ Otomatis
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Panel Ringkasan Ekosistem -->
+                    <div class="lg:col-span-5">
+                        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl shadow-slate-200/50 relative">
+                            <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                                <div>
+                                    <h2 class="text-sm font-bold text-slate-900">Metrik Kepercayaan Nasional</h2>
+                                    <p class="text-xs text-slate-500 mt-0.5">Pembaruan sinkronisasi sistem • Hari ini</p>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center gap-1.5 border border-emerald-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></span>
+                                    Aktif
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="p-4 rounded-2xl bg-indoSurface border border-slate-100">
+                                    <div class="flex items-center gap-2 text-indoRed mb-2">
+                                        <i data-lucide="building-2" class="w-4 h-4"></i>
+                                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Pemasok</span>
+                                    </div>
+                                    <div class="text-2xl sm:text-3xl font-extrabold text-slate-900">1.428</div>
+                                    <div class="text-xs text-emerald-600 font-medium mt-1">100% Terverifikasi KYB</div>
+                                </div>
+                                <div class="p-4 rounded-2xl bg-indoSurface border border-slate-100">
+                                    <div class="flex items-center gap-2 text-indoRed mb-2">
+                                        <i data-lucide="ship" class="w-4 h-4"></i>
+                                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Volume Ekspor</span>
+                                    </div>
+                                    <div class="text-2xl sm:text-3xl font-extrabold text-slate-900">84,5K<span class="text-sm font-semibold text-slate-500 ml-1">Ton</span></div>
+                                    <div class="text-xs text-slate-500 font-medium mt-1">Terekap tahun berjalan</div>
+                                </div>
+                                <div class="p-4 rounded-2xl bg-indoSurface border border-slate-100">
+                                    <div class="flex items-center gap-2 text-indoRed mb-2">
+                                        <i data-lucide="award" class="w-4 h-4"></i>
+                                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Kepatuhan</span>
+                                    </div>
+                                    <div class="text-2xl sm:text-3xl font-extrabold text-slate-900">94,2<span class="text-sm font-semibold text-slate-500">/100</span></div>
+                                    <div class="text-xs text-emerald-600 font-medium mt-1">Skor rata-rata Tier A</div>
+                                </div>
+                                <div class="p-4 rounded-2xl bg-indoSurface border border-slate-100">
+                                    <div class="flex items-center gap-2 text-indoRed mb-2">
+                                        <i data-lucide="lock" class="w-4 h-4"></i>
+                                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Escrow Aman</span>
+                                    </div>
+                                    <div class="text-2xl sm:text-3xl font-extrabold text-slate-900">Rp 2,1T</div>
+                                    <div class="text-xs text-slate-500 font-medium mt-1">0% sengketa gagal bayar</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Katalog Komoditas & Stok Real-Time -->
+        <section id="katalog" class="py-16 md:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-widest text-indoRed">Katalog Agregat Nasional</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Komoditas &amp; Stok Real-Time</h2>
+                    <p class="text-sm sm:text-base text-slate-600 mt-2 max-w-2xl">
+                        Seluruh angka ketersediaan disinkronkan langsung dari sensor gudang dan pencatatan unit produksi untuk mencegah <em>overselling</em> serta manipulasi kapasitas.
+                    </p>
+                </div>
+
+                <!-- Search Input -->
+                <div class="relative w-full md:w-80">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input id="searchInput" type="text" placeholder="Cari komoditas atau sertifikasi..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indoRed/20 focus:border-indoRed transition-all shadow-sm">
+                </div>
+            </div>
+
+            <!-- Filter Kategori -->
+            <div class="flex flex-wrap items-center gap-2 mb-8" id="categoryFilters">
+                <button data-category="Semua" class="filter-btn active px-4 py-2 rounded-xl text-sm font-semibold bg-indoRed text-white shadow-sm transition-all">Semua</button>
+                <button data-category="Rempah" class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:border-indoRed hover:text-indoRed transition-all">Rempah</button>
+                <button data-category="Produk Kelapa" class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:border-indoRed hover:text-indoRed transition-all">Produk Kelapa</button>
+                <button data-category="Hasil Bumi" class="filter-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:border-indoRed hover:text-indoRed transition-all">Hasil Bumi</button>
+            </div>
+
+            <!-- Grid Kartu Produk -->
+            <div id="catalogGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Diisi secara dinamis oleh JavaScript -->
+            </div>
+
+            <!-- State Kosong -->
+            <div id="emptyCatalogState" class="hidden text-center py-16 bg-white rounded-3xl border border-slate-200">
+                <i data-lucide="package-x" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+                <h3 class="text-base font-bold text-slate-800">Komoditas tidak ditemukan</h3>
+                <p class="text-sm text-slate-500 mt-1">Coba ubah kata kunci pencarian atau pilih kategori lain.</p>
+            </div>
+        </section>
+
+        <!-- Panel Modul Verifikasi & Trust Score (KYB) -->
+        <section id="verifikasi" class="py-16 md:py-24 bg-white border-y border-slate-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-3xl mx-auto mb-12">
+                    <span class="text-xs font-bold uppercase tracking-widest text-indoRed">Modul Kepatuhan &amp; Audit</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Verifikasi Pemasok (KYB) &amp; Trust Score Dinamis</h2>
+                    <p class="text-sm sm:text-base text-slate-600 mt-3">
+                        Setiap pemasok yang tergabung wajib melalui tiga tahap verifikasi ketat. Klik pada salah satu kartu tahapan di bawah untuk melihat simulasi pembobotan skor kepercayaan.
+                    </p>
+                </div>
+
+                <!-- 3 Langkah Visual -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                    <!-- Step 1 -->
+                    <button onclick="selectKybStep(1)" id="kybCard1" class="kyb-card text-left p-6 rounded-3xl border-2 border-indoRed bg-indoRedLight/40 shadow-md transition-all cursor-pointer">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-indoRed text-white flex items-center justify-center shadow-sm">
+                                <i data-lucide="file-scan" class="w-6 h-6"></i>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-white text-indoRed text-xs font-bold border border-indoRed/20">Langkah 1 • 30%</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-900">Digitalisasi Dokumen</h3>
+                        <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                            Validasi otomatis OCR terhadap NIB, NPWP, izin ekspor, serta sertifikat uji laboratorium (COA) aktif.
+                        </p>
+                    </button>
+
+                    <!-- Step 2 -->
+                    <button onclick="selectKybStep(2)" id="kybCard2" class="kyb-card text-left p-6 rounded-3xl border-2 border-slate-200 bg-white hover:border-indoRed/50 transition-all cursor-pointer">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                                <i data-lucide="warehouse" class="w-6 h-6"></i>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">Langkah 2 • 35%</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-900">Audit Fisik &amp; Kapasitas</h3>
+                        <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                            Inspeksi lokasi gudang, kalibrasi sensor timbangan/stok IoT, dan verifikasi kapasitas produksi bulanan.
+                        </p>
+                    </button>
+
+                    <!-- Step 3 -->
+                    <button onclick="selectKybStep(3)" id="kybCard3" class="kyb-card text-left p-6 rounded-3xl border-2 border-slate-200 bg-white hover:border-indoRed/50 transition-all cursor-pointer">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                                <i data-lucide="trending-up" class="w-6 h-6"></i>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">Langkah 3 • 35%</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-900">Skor Kepercayaan Dinamis</h3>
+                        <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                            Pembaruan otomatis berdasarkan kecepatan respons, ketepatan waktu kirim, dan ulasan transaksi pembeli global.
+                        </p>
+                    </button>
+                </div>
+
+                <!-- Simulasi Rincian Skor Kepercayaan -->
+                <div class="bg-indoSurface rounded-3xl p-6 sm:p-8 border border-slate-200">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                        <div class="lg:col-span-7 space-y-5">
+                            <div class="flex items-center gap-3">
+                                <span id="simBadge" class="px-3 py-1 rounded-lg bg-indoRed text-white text-xs font-bold uppercase tracking-wider">Tahap 1 Aktif</span>
+                                <h4 id="simTitle" class="text-xl font-bold text-slate-900">Rincian Validasi Dokumen &amp; Legalitas</h4>
+                            </div>
+                            <p id="simDesc" class="text-sm text-slate-600 leading-relaxed">
+                                Sistem memverifikasi keabsahan identitas hukum perusahaan secara real-time dengan pangkalan data regulasi terkait untuk memastikan kepatuhan pajak dan izin ekspor sebelum komoditas dapat ditayangkan.
+                            </p>
+                            <div id="simMetrics" class="space-y-4 pt-2">
+                                <!-- Diisi JS -->
+                            </div>
+                        </div>
+                        <div class="lg:col-span-5">
+                            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center">
+                                <p class="text-xs font-bold uppercase tracking-widest text-slate-500">Contoh Skor Pemasok Terpilih</p>
+                                <div class="mt-3 flex items-baseline justify-center gap-1">
+                                    <span class="text-5xl font-extrabold text-slate-900">96</span>
+                                    <span class="text-lg font-semibold text-slate-400">/100</span>
+                                </div>
+                                <div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
+                                    <i data-lucide="badge-check" class="w-4 h-4"></i>
+                                    Tier A — Prioritas Ekspor Nasional
+                                </div>
+                                <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
+                                    <div>
+                                        <div class="text-xs text-slate-500">Legalitas</div>
+                                        <div class="text-sm font-bold text-slate-900">30/30</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs text-slate-500">Audit Fisik</div>
+                                        <div class="text-sm font-bold text-slate-900">33/35</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs text-slate-500">Performa</div>
+                                        <div class="text-sm font-bold text-slate-900">33/35</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Form Interaktif RFQ & Mesin Pencocokan Otomatis (Auto-Matching) -->
+        <section id="rfq" class="py-16 md:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-slate-900 rounded-[2rem] p-6 sm:p-10 lg:p-12 text-white shadow-2xl relative overflow-hidden">
+                <!-- Garis aksen merah putih tipis di atas kartu -->
+                <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indoRed via-indoRed to-white"></div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start relative z-10">
+                    <!-- Form RFQ -->
+                    <div class="lg:col-span-5 space-y-6">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-widest text-rose-400">Auto-Matching Engine</span>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold mt-1">Ajukan RFQ &amp; Pencocokan Otomatis</h2>
+                            <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+                                Masukkan kebutuhan komoditas dan volume Anda. Mesin kami akan mencocokkan stok terverifikasi terbaik, serta otomatis mengaktifkan skema <strong>split-order</strong> jika volume melebihi kapasitas satu pemasok.
+                            </p>
+                        </div>
+
+                        <form id="rfqForm" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Pilih Komoditas</label>
+                                <select id="rfqCommodity" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-indoRed focus:border-indoRed">
+                                    <!-- Diisi JS -->
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Volume (Ton)</label>
+                                    <input id="rfqVolume" type="number" min="1" max="500" value="45" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-indoRed focus:border-indoRed" required>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Target Kirim</label>
+                                    <select id="rfqTimeline" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-indoRed focus:border-indoRed">
+                                        <option value="14 Hari">Segera (14 Hari)</option>
+                                        <option value="30 Hari" selected>Standar (30 Hari)</option>
+                                        <option value="60 Hari">Kontrak (60 Hari)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Pelabuhan Tujuan (Opsional)</label>
+                                <input id="rfqPort" type="text" placeholder="Contoh: Rotterdam, Jebel Ali, Shanghai" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-indoRed focus:border-indoRed">
+                            </div>
+                            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-indoRed hover:bg-indoRedDark text-white font-bold text-sm shadow-lg shadow-indoRed/30 transition-all active:scale-95">
+                                <i data-lucide="cpu" class="w-5 h-5"></i>
+                                Cari Kecocokan Otomatis
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Hasil Pencocokan Otomatis -->
+                    <div class="lg:col-span-7">
+                        <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-6 min-h-[340px] flex flex-col justify-center" id="rfqResultContainer">
+                            <div class="text-center py-8">
+                                <div class="w-14 h-14 rounded-2xl bg-slate-700/60 flex items-center justify-center mx-auto mb-4">
+                                    <i data-lucide="git-merge" class="w-7 h-7 text-rose-400"></i>
+                                </div>
+                                <h3 class="text-lg font-bold text-white">Siap Melakukan Pencocokan</h3>
+                                <p class="text-sm text-slate-400 mt-1 max-w-md mx-auto">
+                                    Atur komoditas dan volume di sebelah kiri (coba masukkan angka besar seperti <strong>45 ton</strong> untuk melihat fitur <em>split-order</em> otomatis).
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer Profesional -->
+    <footer class="bg-white border-t border-slate-200 pt-14 pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-slate-100">
+                <div class="md:col-span-5 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-indoRed flex items-center justify-center">
+                            <i data-lucide="globe-2" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <span class="text-lg font-extrabold text-slate-900">Nusantara<span class="text-indoRed">Trade</span> B2B</span>
+                    </div>
+                    <p class="text-sm text-slate-600 leading-relaxed max-w-sm">
+                        Platform aggregator ekspor B2B nasional yang mendukung transparansi rantai pasok, kepatuhan perpajakan, dan standarisasi mutu komoditas Indonesia di pasar internasional.
+                    </p>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold">ISO 22000</span>
+                        <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold">HALAL</span>
+                        <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold">HACCP</span>
+                        <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold">Phytosanitary Ready</span>
+                    </div>
+                </div>
+                <div class="md:col-span-3 space-y-3">
+                    <h4 class="text-sm font-bold text-slate-900">Navigasi Platform</h4>
+                    <ul class="space-y-2 text-sm text-slate-600">
+                        <li><a href="#beranda" class="hover:text-indoRed transition-colors">Beranda</a></li>
+                        <li><a href="#katalog" class="hover:text-indoRed transition-colors">Katalog &amp; Stok Real-Time</a></li>
+                        <li><a href="#verifikasi" class="hover:text-indoRed transition-colors">Verifikasi &amp; Trust Score</a></li>
+                        <li><a href="#rfq" class="hover:text-indoRed transition-colors">Mesin Pencocokan RFQ</a></li>
+                    </ul>
+                </div>
+                <div class="md:col-span-4 space-y-3">
+                    <h4 class="text-sm font-bold text-slate-900">Kepatuhan &amp; Regulasi</h4>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Seluruh transaksi terintegrasi dengan pencatatan faktur ekspor digital, validasi Bea Cukai, serta perlindungan pembayaran escrow teraudit.
+                    </p>
+                    <div class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        Terhubung dengan Standar Ekspor Nasional
+                    </div>
+                </div>
+            </div>
+            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+                <p>&copy; 2026 NusantaraTrade B2B Indonesia. Hak cipta dilindungi.</p>
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-2 inline-block bg-indoRed rounded-[1px]"></span>
+                    <span class="w-3 h-2 inline-block bg-white border border-slate-300 rounded-[1px]"></span>
+                    <span class="font-medium text-slate-600">Membangun Ekosistem Ekspor Transparan</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal Masuk Mitra -->
+    <div id="loginModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative">
+            <button onclick="closeModal('loginModal')" class="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="w-12 h-12 rounded-2xl bg-indoRedLight text-indoRed flex items-center justify-center mb-4">
+                <i data-lucide="shield-check" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900">Portal Mitra Terverifikasi</h3>
+            <p class="text-sm text-slate-500 mt-1">Masuk untuk mengelola stok gudang IoT, RFQ masuk, dan dokumen ekspor.</p>
+            <form onsubmit="handleLoginSubmit(event)" class="mt-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Peran Akun</label>
+                    <select class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indoRed/20 focus:border-indoRed">
+                        <option>Pemasok / Produsen Nasional</option>
+                        <option>Pembeli Internasional (Buyer)</option>
+                        <option>Auditor / Regulator</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Email Korporat</label>
+                    <input type="email" placeholder="nama@perusahaan.co.id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indoRed/20 focus:border-indoRed">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Kata Sandi</label>
+                    <input type="password" placeholder="••••••••" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indoRed/20 focus:border-indoRed">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-indoRed hover:bg-indoRedDark text-white font-bold text-sm shadow-md transition-all">
+                    Masuk ke Dasbor
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification (Pengganti alert) -->
+    <div id="toast" class="hidden fixed bottom-6 right-6 z-50 max-w-sm bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm font-medium">
+        <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+        <span id="toastMessage">Aksi berhasil dilakukan.</span>
+    </div>
+
+    <!-- JavaScript Aplikasi -->
+    <script>
+        // Data Komoditas Netral Nasional
+        const commodities = [
+            {
+                id: 'pala-biji',
+                name: 'Pala Biji Kering (ABCD)',
+                category: 'Rempah',
+                moisture: '≤ 10%',
+                certs: ['ISO 22000', 'Halal', 'HACCP'],
+                priceFob: '$8,400 / Ton',
+                stock: 64,
+                moq: 5,
+                trustScore: 96,
+                tier: 'Tier A',
+                suppliers: [
+                    { code: 'Pemasok Terverifikasi #ID-0412', region: 'Sentra Timur', maxCap: 30, score: 96, price: '$8,400' },
+                    { code: 'Pemasok Terverifikasi #ID-0819', region: 'Sentra Utara', maxCap: 22, score: 94, price: '$8,450' },
+                    { code: 'Pemasok Terverifikasi #ID-1092', region: 'Sentra Tengah', maxCap: 12, score: 91, price: '$8,500' }
+                ]
+            },
+            {
+                id: 'cengkeh-lalpari',
+                name: 'Cengkeh Lalpari Kering',
+                category: 'Rempah',
+                moisture: '≤ 12%',
+                certs: ['ISO 9001', 'Phytosanitary'],
+                priceFob: '$7,250 / Ton',
+                stock: 48,
+                moq: 3,
+                trustScore: 94,
+                tier: 'Tier A',
+                suppliers: [
+                    { code: 'Pemasok Terverifikasi #ID-0205', region: 'Sentra Timur', maxCap: 25, score: 95, price: '$7,250' },
+                    { code: 'Pemasok Terverifikasi #ID-0564', region: 'Sentra Selatan', maxCap: 23, score: 92, price: '$7,300' }
+                ]
+            },
+            {
+                id: 'vco',
+                name: 'Virgin Coconut Oil (VCO)',
+                category: 'Produk Kelapa',
+                moisture: '≤ 0.1%',
+                certs: ['Organik', 'Halal', 'HACCP'],
+                priceFob: '$3,900 / Ton',
+                stock: 85,
+                moq: 4,
+                trustScore: 97,
+                tier: 'Tier A',
+                suppliers: [
+                    { code: 'Pemasok Terverifikasi #ID-0118', region: 'Sentra Barat', maxCap: 40, score: 98, price: '$3,900' },
+                    { code: 'Pemasok Terverifikasi #ID-0731', region: 'Sentra Utara', maxCap: 45, score: 95, price: '$3,950' }
+                ]
+            },
+            {
+                id: 'desiccated-coconut',
+                name: 'Desiccated Coconut (High Fat)',
+                category: 'Produk Kelapa',
+                moisture: '≤ 3.0%',
+                certs: ['ISO 22000', 'Halal', 'BRC'],
+                priceFob: '$2,150 / Ton',
+                stock: 110,
+                moq: 10,
+                trustScore: 95,
+                tier: 'Tier A',
+                suppliers: [
+                    { code: 'Pemasok Terverifikasi #ID-0344', region: 'Sentra Barat', maxCap: 60, score: 96, price: '$2,150' },
+                    { code: 'Pemasok Terverifikasi #ID-0612', region: 'Sentra Utara', maxCap: 50, score: 93, price: '$2,180' }
+                ]
+            },
+            {
+                id: 'arang-briket',
+                name: 'Arang Briket Kelapa (Cube)',
+                category: 'Produk Kelapa',
+                moisture: '≤ 5.0%',
+                certs: ['MSDS', 'RoHS', 'SHT'],
+                priceFob: '$1,380 / Ton',
+                stock: 140,
+                moq: 15,
+                trustScore: 92,
+                tier: 'Tier A',
+                suppliers: [
+                    { code: 'Pemasok Terverifikasi #ID-0901', region: 'Sentra Tengah', maxCap: 70, score: 93, price: '$1,380' },
+                    { code: 'Pemasok Terverifikasi #ID-1120', region: 'Sentra Timur', maxCap: 70, score: 91, price: '$1,400' }
+                ]
+            },
+            {
+                id: 'lada-hitam',
+                name: 'Lada Hitam Standar Ekspor',
+                category: 'Hasil Bumi',
+                moisture: '≤ 11.5%',
+                certs: ['ISO 22000', 'ASTA', 'Halal'],
+                priceFob: '$5,600 / Ton',
+                stock: 52,
+                moq: 5,
+                trustScore: 93,
+                tier: 'Tier A',
+                suppliers: [
+                    { code: 'Pemasok Terverifikasi #ID-0488', region: 'Sentra Selatan', maxCap: 30, score: 94, price: '$5,600' },
+                    { code: 'Pemasok Terverifikasi #ID-0877', region: 'Sentra Barat', maxCap: 22, score: 91, price: '$5,650' }
+                ]
+            }
+        ];
+
+        // Data Simulasi KYB 3 Langkah
+        const kybDetails = {
+            1: {
+                badge: 'Tahap 1 Aktif • Bobot 30%',
+                title: 'Rincian Validasi Dokumen & Legalitas',
+                desc: 'Sistem memverifikasi keabsahan identitas hukum perusahaan secara real-time dengan pangkalan data regulasi terkait untuk memastikan kepatuhan pajak dan izin ekspor sebelum komoditas dapat ditayangkan.',
+                metrics: [
+                    { label: 'Validasi OCR NIB & NPWP Aktif', value: 100 },
+                    { label: 'Sertifikat Ekspor & COA Laboratorium', value: 96 },
+                    { label: 'Riwayat Kepatuhan Pajak', value: 98 }
+                ]
+            },
+            2: {
+                badge: 'Tahap 2 Aktif • Bobot 35%',
+                title: 'Rincian Audit Fisik & Sensor Gudang',
+                desc: 'Tim auditor independen memverifikasi kapasitas produksi nyata serta memasang/mengkalibrasi integrasi pencatatan stok agar pemasok tidak dapat memanipulasi angka ketersediaan di platform.',
+                metrics: [
+                    { label: 'Akurasi Sensor Stok Gudang (IoT)', value: 95 },
+                    { label: 'Standar Higienitas & Penyimpanan', value: 92 },
+                    { label: 'Verifikasi Kapasitas Bulanan', value: 94 }
+                ]
+            },
+            3: {
+                badge: 'Tahap 3 Aktif • Bobot 35%',
+                title: 'Rincian Performa & Skor Kepercayaan Dinamis',
+                desc: 'Skor kepercayaan diperbarui otomatis setiap transaksi selesai. Pemasok dengan respons cepat dan pengiriman tepat waktu otomatis mendapat prioritas pada mesin pencocokan RFQ.',
+                metrics: [
+                    { label: 'Ketepatan Waktu Pengiriman (On-Time)', value: 96 },
+                    { label: 'Kecepatan Respons RFQ (< 4 Jam)', value: 94 },
+                    { label: 'Kepuasan Kualitas Pembeli Global', value: 97 }
+                ]
+            }
+        };
+
+        let activeCategory = 'Semua';
+
+        // Render Katalog Produk
+        function renderCatalog() {
+            const grid = document.getElementById('catalogGrid');
+            const emptyState = document.getElementById('emptyCatalogState');
+            const searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+
+            const filtered = commodities.filter(item => {
+                const matchCategory = activeCategory === 'Semua' || item.category === activeCategory;
+                const matchSearch = item.name.toLowerCase().includes(searchQuery) ||
+                                    item.category.toLowerCase().includes(searchQuery) ||
+                                    item.certs.some(c => c.toLowerCase().includes(searchQuery));
+                return matchCategory && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filtered.map(item => `
+                <article class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm hover:shadow-xl hover:border-indoRed/30 transition-all flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-3">
+                            <span class="px-2.5 py-1 rounded-lg bg-indoRedLight text-indoRed text-xs font-bold">${item.category}</span>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
+                                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                                ${item.trustScore}/100 • ${item.tier}
+                            </span>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900 group-hover:text-indoRed transition-colors">${item.name}</h3>
+                        
+                        <div class="mt-3 flex flex-wrap gap-1.5">
+                            ${item.certs.map(c => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">${c}</span>`).join('')}
+                            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold">Kadar Air ${item.moisture}</span>
+                        </div>
+
+                        <div class="mt-5 p-3.5 rounded-2xl bg-indoSurface border border-slate-100 space-y-2">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-500 font-medium">Harga Referensi FOB</span>
+                                <span class="text-sm font-extrabold text-slate-900">${item.priceFob}</span>
+                            </div>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-500 font-medium">Stok Tersedia</span>
+                                <span class="font-bold text-slate-800">${item.stock} Ton <span class="text-slate-400 font-normal">(MOQ ${item.moq}T)</span></span>
+                            </div>
+                            <div class="pt-1.5 border-t border-slate-200/70 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></span>
+                                Terverifikasi IoT / Gudang Real-Time
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 pt-4 border-t border-slate-100 flex items-center gap-2">
+                        <button onclick="quickRfq('${item.id}')" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-indoRed text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            Cocokkan di RFQ
+                        </button>
+                    </div>
+                </article>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        // Pilih Langkah KYB
+        function selectKybStep(step) {
+            [1, 2, 3].forEach(i => {
+                const card = document.getElementById(`kybCard${i}`);
+                if (i === step) {
+                    card.className = 'kyb-card text-left p-6 rounded-3xl border-2 border-indoRed bg-indoRedLight/40 shadow-md transition-all cursor-pointer';
+                    card.querySelector('div div').className = 'w-12 h-12 rounded-2xl bg-indoRed text-white flex items-center justify-center shadow-sm';
+                } else {
+                    card.className = 'kyb-card text-left p-6 rounded-3xl border-2 border-slate-200 bg-white hover:border-indoRed/50 transition-all cursor-pointer';
+                    card.querySelector('div div').className = 'w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center';
+                }
+            });
+
+            const data = kybDetails[step];
+            document.getElementById('simBadge').textContent = data.badge;
+            document.getElementById('simTitle').textContent = data.title;
+            document.getElementById('simDesc').textContent = data.desc;
+
+            document.getElementById('simMetrics').innerHTML = data.metrics.map(m => `
+                <div>
+                    <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                        <span>${m.label}</span>
+                        <span class="text-indoRed">${m.value}%</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                        <div class="h-full bg-indoRed rounded-full transition-all duration-500" style="width: ${m.value}%"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Isi Pilihan Dropdown RFQ
+        function populateRfqSelect() {
+            const select = document.getElementById('rfqCommodity');
+            select.innerHTML = commodities.map(c => `<option value="${c.id}">${c.name} (Stok Total: ${c.stock} Ton)</option>`).join('');
+        }
+
+        // Tombol Cepat dari Katalog ke RFQ
+        function quickRfq(id) {
+            document.getElementById('rfqCommodity').value = id;
+            document.getElementById('rfq').scrollIntoView({ behavior: 'smooth' });
+            showToast('Komoditas dipilih di formulir RFQ.');
+        }
+
+        // Mesin Pencocokan Otomatis (Auto-Matching & Split-Order)
+        document.getElementById('rfqForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const commId = document.getElementById('rfqCommodity').value;
+            const volume = parseInt(document.getElementById('rfqVolume').value, 10) || 0;
+            const timeline = document.getElementById('rfqTimeline').value;
+            const port = document.getElementById('rfqPort').value.trim() || 'Pelabuhan Internasional';
+
+            const commodity = commodities.find(c => c.id === commId);
+            if (!commodity || volume <= 0) return;
+
+            let remaining = volume;
+            const allocations = [];
+
+            for (const sup of commodity.suppliers) {
+                if (remaining <= 0) break;
+                const take = Math.min(remaining, sup.maxCap);
+                allocations.push({ ...sup, allocated: take });
+                remaining -= take;
+            }
+
+            const isSplitOrder = allocations.length > 1;
+            const container = document.getElementById('rfqResultContainer');
+
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700">
+                        <div>
+                            <h3 class="text-base font-bold text-white">Hasil Pencocokan: ${commodity.name}</h3>
+                            <p class="text-xs text-slate-400">Permintaan: <strong class="text-white">${volume} Ton</strong> • Target: ${timeline} • Tujuan: ${port}</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold ${isSplitOrder ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'}">
+                            ${isSplitOrder ? 'Split-Order Aktif' : 'Pemasok Tunggal Cocok'}
+                        </span>
+                    </div>
+
+                    <div class="space-y-3">
+                        ${allocations.map((a, idx) => `
+                            <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-bold text-rose-400">#${idx + 1}</span>
+                                        <span class="text-sm font-bold text-white">${a.code}</span>
+                                        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">Skor ${a.score}</span>
+                                    </div>
+                                    <p class="text-xs text-slate-400 mt-1">${a.region} • Harga FOB: ${a.price}/Ton</p>
+                                </div>
+                                <div class="text-left sm:text-right">
+                                    <div class="text-xs text-slate-400">Alokasi Kontrak</div>
+                                    <div class="text-lg font-extrabold text-white">${a.allocated} Ton</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    ${remaining > 0 ? `
+                        <div class="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-200 flex items-center gap-2">
+                            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                            Kekurangan <strong>${remaining} Ton</strong> dari stok instan saat ini. Sistem akan membuka antrean pra-pesan (pre-order) ke pemasok Tier A lainnya.
+                        </div>
+                    ` : `
+                        <div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs text-emerald-200 flex items-center gap-2">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+                            100% volume (${volume} Ton) terpenuhi dari stok gudang IoT terverifikasi. Siap dikunci dengan skema <strong>Escrow</strong>.
+                        </div>
+                    `}
+
+                    <button onclick="showToast('Permintaan penawaran resmi & kontrak draf telah dikirim ke pemasok terpilih.')" class="w-full py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs transition-all">
+                        Kunci Alokasi &amp; Buat Kontrak Digital
+                    </button>
+                </div>
+            `;
+            lucide.createIcons();
+            showToast('Pencocokan otomatis selesai!');
+        });
+
+        // Modal & Toast Helper
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+        function handleLoginSubmit(e) {
+            e.preventDefault();
+            closeModal('loginModal');
+            showToast('Simulasi berhasil: Anda masuk ke dasbor mitra.');
+        }
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3500);
+        }
+
+        // Event Listeners Filter & Search
+        document.getElementById('searchInput').addEventListener('input', renderCatalog);
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => {
+                    b.className = 'filter-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:border-indoRed hover:text-indoRed transition-all';
+                });
+                btn.className = 'filter-btn active px-4 py-2 rounded-xl text-sm font-semibold bg-indoRed text-white shadow-sm transition-all';
+                activeCategory = btn.dataset.category;
+                renderCatalog();
+            });
+        });
+
+        // Mobile Menu Toggle
+        document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+            document.getElementById('mobileMenu').classList.toggle('hidden');
+        });
+
+        // Inisialisasi Awal
+        window.addEventListener('DOMContentLoaded', () => {
+            populateRfqSelect();
+            renderCatalog();
+            selectKybStep(1);
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>

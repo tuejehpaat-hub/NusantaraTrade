@@ -1,0 +1,6 @@
+{
+  "name": "NusantaraTrade B2B",
+  "description": "Platform aggregator ekspor B2B nasional terverifikasi dengan katalog stok real-time, verifikasi KYB & Trust Score, serta mesin pencocokan RFQ split-order.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
