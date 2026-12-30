@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   clampNumber,
   clampString,
+  getFirebaseAuthErrorCode,
   isQuotaExceededError,
   isValidBlueprintEmail,
   isValidBlueprintId,
@@ -48,4 +49,11 @@ test('sanitizeFavoriteIds deduplicates, rejects invalid IDs, and enforces MAX_FA
 test('isQuotaExceededError detects Firestore quota errors safely', () => {
   assert.equal(isQuotaExceededError(new Error('Quota exceeded for free tier')), true);
   assert.equal(isQuotaExceededError(new Error('permission-denied')), false);
+});
+
+test('getFirebaseAuthErrorCode extracts code strings cleanly', () => {
+  assert.equal(getFirebaseAuthErrorCode({ code: 'auth/unauthorized-domain' }), 'auth/unauthorized-domain');
+  assert.equal(getFirebaseAuthErrorCode({ code: 123 }), null);
+  assert.equal(getFirebaseAuthErrorCode(new Error('generic')), null);
+  assert.equal(getFirebaseAuthErrorCode(null), null);
 });

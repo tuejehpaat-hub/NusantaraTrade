@@ -212,6 +212,10 @@ export interface TranslationTree {
     googleLoading: string;
     orDivider: string;
     googleFailed: string;
+    googleUnauthorizedDomain: (domain: string) => string;
+    googlePopupBlocked: string;
+    googlePopupClosed: string;
+    googleProviderDisabled: string;
     switchToPartnerPrompt: string;
     switchToPartnerBtn: string;
     switchToBuyerPrompt: string;
@@ -839,6 +843,13 @@ const id: TranslationTree = {
     googleLoading: 'Menghubungkan ke Google...',
     orDivider: 'atau masuk mode demo lokal',
     googleFailed: 'Gagal masuk dengan Google. Silakan coba kembali.',
+    googleUnauthorizedDomain: (domain) =>
+      `Domain "${domain}" belum diizinkan di Firebase Authentication. Tambahkan domain ini di Firebase Console → Authentication → Settings → Authorized domains.`,
+    googlePopupBlocked:
+      'Jendela login Google diblokir browser. Izinkan pop-up untuk situs ini lalu coba lagi.',
+    googlePopupClosed: 'Jendela login Google ditutup sebelum proses selesai.',
+    googleProviderDisabled:
+      'Penyedia Google Sign-In belum aktif di Firebase Console. Aktifkan di Authentication → Sign-in method.',
     switchToPartnerPrompt: 'Anda pemasok atau auditor?',
     switchToPartnerBtn: 'Masuk sebagai Mitra',
     switchToBuyerPrompt: 'Ingin membeli komoditas?',
@@ -1479,6 +1490,13 @@ const en: TranslationTree = {
     googleLoading: 'Connecting to Google...',
     orDivider: 'or use local demo mode',
     googleFailed: 'Google sign-in failed. Please try again.',
+    googleUnauthorizedDomain: (domain) =>
+      `Domain "${domain}" is not authorized in Firebase Authentication. Add it under Firebase Console → Authentication → Settings → Authorized domains.`,
+    googlePopupBlocked:
+      'The Google sign-in popup was blocked by your browser. Please allow pop-ups and try again.',
+    googlePopupClosed: 'The Google sign-in popup was closed before completing sign-in.',
+    googleProviderDisabled:
+      'Google Sign-In is not enabled in Firebase Console. Enable it under Authentication → Sign-in method.',
     switchToPartnerPrompt: 'Are you a supplier or auditor?',
     switchToPartnerBtn: 'Sign in as Partner',
     switchToBuyerPrompt: 'Looking to buy commodities?',
@@ -2093,6 +2111,12 @@ const zh: TranslationTree = {
     googleLoading: '正在连接 Google...',
     orDivider: '或使用本地演示模式',
     googleFailed: 'Google 登录失败，请重试。',
+    googleUnauthorizedDomain: (domain) =>
+      `域名“${domain}”尚未加入 Firebase Authentication 授权域名列表。请在 Firebase Console → Authentication → Settings → Authorized domains 中添加。`,
+    googlePopupBlocked: '浏览器拦截了 Google 登录弹窗，请允许弹窗后重试。',
+    googlePopupClosed: 'Google 登录弹窗在完成前被关闭。',
+    googleProviderDisabled:
+      'Firebase Console 中尚未启用 Google 登录方式，请在 Authentication → Sign-in method 中开启。',
     switchToPartnerPrompt: '您是供应商或审核员？',
     switchToPartnerBtn: '切换至供应商登录',
     switchToBuyerPrompt: '需要采购出口商品？',

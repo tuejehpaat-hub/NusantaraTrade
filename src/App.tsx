@@ -60,7 +60,7 @@ import { BuyerConsole } from './components/buyer/BuyerConsole';
 import type { BuyerTab } from './components/buyer/BuyerOverviewView';
 import { PartnerConsole } from './components/partner/PartnerConsole';
 import { auth, googleProvider } from './lib/firebase';
-import { isQuotaExceededError } from './utils/firebaseValidation';
+import { getFirebaseAuthErrorCode, isQuotaExceededError } from './utils/firebaseValidation';
 import {
   advanceContractStageInDb,
   createSampleContractsInDb,
@@ -815,10 +815,24 @@ export default function App() {
       }
       return null;
     } catch (error) {
+      const code = getFirebaseAuthErrorCode(error);
+      console.error('Google Sign-In error:', code ?? error);
       if (isQuotaExceededError(error)) {
         return t.toasts.requestFailed;
       }
-      return t.login.googleFailed;
+      if (code === 'auth/unauthorized-domain') {
+        return t.login.googleUnauthorizedDomain(window.location.hostname || 'domain-ini');
+      }
+      if (code === 'auth/popup-blocked') {
+        return t.login.googlePopupBlocked;
+      }
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return t.login.googlePopupClosed;
+      }
+      if (code === 'auth/operation-not-allowed') {
+        return t.login.googleProviderDisabled;
+      }
+      return code ? `${t.login.googleFailed} (${code})` : t.login.googleFailed;
     } finally {
       googleSignInPendingRef.current = false;
     }
